@@ -82,20 +82,65 @@ export const writeYamlAtomic = (filePath: string, doc: unknown): void => {
   writeAtomicText(filePath, YAML.stringify(doc, { lineWidth: 0 }));
 };
 
+const isExistingFile = (caseDir: string, token: string): string | null => {
+  const candidate = path.resolve(caseDir, token);
+  if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+    return candidate;
+  }
+  return null;
+};
+
 export const resolveRowScript = (
   caseDir: string,
   rowsCmd: readonly string[],
 ): { token: string; absPath: string } | null => {
-  for (let i = rowsCmd.length - 1; i >= 0; i -= 1) {
+  let flagPrecededMatch: { token: string; absPath: string } | null = null;
+  let seenNonFlagArg = false;
+
+  for (let i = 1; i < rowsCmd.length; i += 1) {
     const token = rowsCmd[i];
-    if (token === undefined) {
+    if (token === undefined || token.length === 0 || token === "--" || token.startsWith("-")) {
       continue;
     }
-    const candidate = path.resolve(caseDir, token);
-    if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
-      return { token, absPath: candidate };
+
+    const prev = rowsCmd[i - 1];
+    const precededByFlag =
+      i > 1 && prev !== undefined && prev.startsWith("-") && prev !== "--" && !prev.includes("=");
+
+    const absPath = isExistingFile(caseDir, token);
+    if (absPath !== null) {
+      if (!precededByFlag) {
+        return { token, absPath };
+      }
+      if (!seenNonFlagArg && flagPrecededMatch === null) {
+        flagPrecededMatch = { token, absPath };
+      }
+    } else if (!precededByFlag) {
+      seenNonFlagArg = true;
     }
   }
+
+  const first = rowsCmd[0];
+  const firstIsRelative =
+    first !== undefined && (first.startsWith("./") || first.startsWith("../"));
+  if (firstIsRelative) {
+    const absPath = isExistingFile(caseDir, first);
+    if (absPath !== null) {
+      return { token: first, absPath };
+    }
+  }
+
+  if (flagPrecededMatch !== null) {
+    return flagPrecededMatch;
+  }
+
+  if (first !== undefined && first.length > 0 && !first.startsWith("-")) {
+    const absPath = isExistingFile(caseDir, first);
+    if (absPath !== null) {
+      return { token: first, absPath };
+    }
+  }
+
   return null;
 };
 

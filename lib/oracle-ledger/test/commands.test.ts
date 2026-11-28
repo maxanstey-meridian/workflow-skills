@@ -127,6 +127,76 @@ describe("freeze", () => {
     assert.equal(frozen.script.file, "rows.mjs");
     assert.match(frozen.script.sha256, /^[a-f0-9]{64}$/);
   });
+
+  it("freezes the row script rather than a file passed to a flag such as --page", () => {
+    const root = makeTempDir("freeze-flag-file");
+    const caseDir = path.join(root, "apps", "ui", "pages", "cases", "__oracle__", "list");
+    const scriptPath = path.join(root, "apps", "ui", "scripts", "oracle-rows", "cli.ts");
+    const pagePath = path.join(root, "apps", "ui", "pages", "cases", "index.vue");
+    fs.mkdirSync(caseDir, { recursive: true });
+    fs.mkdirSync(path.dirname(scriptPath), { recursive: true });
+    fs.mkdirSync(path.dirname(pagePath), { recursive: true });
+    fs.writeFileSync(scriptPath, "console.log('');\n");
+    fs.writeFileSync(pagePath, "<template><div /></template>\n");
+
+    const scriptRel = "../../../../scripts/oracle-rows/cli.ts";
+    const pageRel = "../../index.vue";
+    writeJson(path.join(caseDir, "oracle.conf.json"), {
+      kind: "browser",
+      rows: ["node", scriptRel, "--page", pageRel],
+    });
+
+    const res = runLedger(["freeze", caseDir, "--words", "Cases list"]);
+    assert.equal(res.status, 0, res.stderr);
+
+    const frozen = JSON.parse(fs.readFileSync(path.join(caseDir, "frozen.json"), "utf8"));
+    assert.equal(frozen.script.file, scriptRel);
+  });
+
+  it("freezes a script after a boolean runner flag and ignores a flag-value file when the script is missing", () => {
+    const root = makeTempDir("freeze-runner-flags");
+    const caseDir = path.join(root, "a", "b");
+    const pagePath = path.join(root, "index.vue");
+    fs.mkdirSync(caseDir, { recursive: true });
+    fs.writeFileSync(path.join(caseDir, "rows.ts"), "console.log('');\n");
+    fs.writeFileSync(pagePath, "<template><div /></template>\n");
+
+    writeJson(path.join(caseDir, "oracle.conf.json"), {
+      kind: "browser",
+      rows: ["node", "--experimental-strip-types", "rows.ts", "--page", "../../index.vue"],
+    });
+    const okRes = runLedger(["freeze", caseDir, "--words", "Runner flag"]);
+    assert.equal(okRes.status, 0, okRes.stderr);
+    const frozen = JSON.parse(fs.readFileSync(path.join(caseDir, "frozen.json"), "utf8"));
+    assert.equal(frozen.script.file, "rows.ts");
+
+    writeJson(path.join(caseDir, "oracle.conf.json"), {
+      kind: "browser",
+      rows: ["node", "missing.mjs", "--page", "../../index.vue"],
+    });
+    const missingRes = runLedger(["freeze", caseDir, "--words", "Missing script"]);
+    assert.equal(missingRes.status, 2);
+    assert.match(missingRes.stderr, /could not resolve an existing row script file/);
+  });
+
+  it("freezes a directly-executed relative script even when a flag value is an existing file", () => {
+    const root = makeTempDir("freeze-direct-script");
+    const caseDir = path.join(root, "a", "b");
+    const pagePath = path.join(root, "index.vue");
+    fs.mkdirSync(caseDir, { recursive: true });
+    fs.writeFileSync(path.join(caseDir, "rows.sh"), "#!/bin/sh\n");
+    fs.writeFileSync(pagePath, "<template><div /></template>\n");
+
+    writeJson(path.join(caseDir, "oracle.conf.json"), {
+      kind: "browser",
+      rows: ["./rows.sh", "--page", "../../index.vue"],
+    });
+
+    const res = runLedger(["freeze", caseDir, "--words", "Direct script"]);
+    assert.equal(res.status, 0, res.stderr);
+    const frozen = JSON.parse(fs.readFileSync(path.join(caseDir, "frozen.json"), "utf8"));
+    assert.equal(frozen.script.file, "./rows.sh");
+  });
 });
 
 describe("rows", () => {
