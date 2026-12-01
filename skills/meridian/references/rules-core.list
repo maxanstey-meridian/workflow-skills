@@ -22,6 +22,7 @@ coding/add-an-abstraction-only-at-a-real-boundary.md
 coding/keep-code-local-until-it-is-shared.md
 coding/extract-shared-mechanics-never-copy-paste-an-engine.md
 coding/generalise-the-existing-path-instead-of-adding-a-parallel-one.md
+coding/never-depend-on-gitignored-working-files.md
 coding/keep-shared-code-with-the-feature-that-owns-it.md
 coding/register-dependencies-explicitly.md
 coding/import-from-the-file-that-owns-the-code.md
