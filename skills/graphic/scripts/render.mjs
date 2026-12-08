@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { parseArgs as parseCliArgs } from "node:util";
 
 const PRESETS = {
   "4:5": { width: 800, height: 1000 },
@@ -11,44 +12,83 @@ const PRESETS = {
   "16:9": { width: 1200, height: 675 },
 };
 
-function parseArgs(argv) {
-  const args = { input: null, output: null, width: null, height: null, scale: 2 };
-  for (let i = 0; i < argv.length; i += 1) {
-    const a = argv[i];
-    if (a === "--out" || a === "-o") {
-      args.output = argv[++i];
-    } else if (a === "--size") {
-      const preset = PRESETS[argv[++i]];
-      if (!preset) {
-        throw new Error(`Unknown --size preset. Use one of: ${Object.keys(PRESETS).join(", ")}`);
-      }
-      args.width = preset.width;
-      args.height = preset.height;
-    } else if (a === "--width") {
-      args.width = Number(argv[++i]);
-    } else if (a === "--height") {
-      args.height = Number(argv[++i]);
-    } else if (a === "--scale") {
-      args.scale = Number(argv[++i]);
-    } else if (!a.startsWith("-") && !args.input) {
-      args.input = a;
-    } else {
-      throw new Error(`Unknown argument: ${a}`);
-    }
+function parsePositiveNumber(raw, label) {
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new Error(`Invalid ${label}: expected a positive number, got ${JSON.stringify(raw)}`);
   }
-  if (!args.input) {
+  return value;
+}
+
+function parseArgs(argv) {
+  const { values, positionals } = parseCliArgs({
+    args: argv,
+    options: {
+      out: { type: "string", short: "o" },
+      size: { type: "string" },
+      width: { type: "string" },
+      height: { type: "string" },
+      scale: { type: "string" },
+    },
+    allowPositionals: true,
+    strict: true,
+  });
+
+  if (positionals.length === 0) {
     throw new Error("Usage: node render.mjs <input.html> [--out <output.png>] [--size 4:5|1:1|16:9] [--scale 2]");
   }
+  if (positionals.length > 1) {
+    throw new Error(`Unknown argument: ${positionals[1]}`);
+  }
+
+  const args = {
+    input: positionals[0],
+    output: null,
+    width: null,
+    height: null,
+    scale: 2,
+  };
+
+  if (values.out !== undefined) {
+    if (values.out.trim() === "") {
+      throw new Error("Invalid --out: expected a non-empty output path");
+    }
+    args.output = values.out;
+  }
+
+  if (values.size !== undefined) {
+    if (!Object.hasOwn(PRESETS, values.size)) {
+      throw new Error(`Unknown --size preset. Use one of: ${Object.keys(PRESETS).join(", ")}`);
+    }
+    args.width = PRESETS[values.size].width;
+    args.height = PRESETS[values.size].height;
+  }
+
+  if (values.width !== undefined) {
+    args.width = parsePositiveNumber(values.width, "--width");
+  }
+  if (values.height !== undefined) {
+    args.height = parsePositiveNumber(values.height, "--height");
+  }
+  if (values.scale !== undefined) {
+    args.scale = parsePositiveNumber(values.scale, "--scale");
+  }
+
   return args;
 }
 
 function readDimensionsFromHtml(html) {
-  const widthMatch = html.match(/data-width="(\d+)"/);
-  const heightMatch = html.match(/data-height="(\d+)"/);
+  const widthMatch = html.match(/data-width="([^"]*)"/);
+  const heightMatch = html.match(/data-height="([^"]*)"/);
   return {
-    width: widthMatch ? Number(widthMatch[1]) : 800,
-    height: heightMatch ? Number(heightMatch[1]) : 1000,
+    width: widthMatch ? parsePositiveNumber(widthMatch[1], "data-width") : 800,
+    height: heightMatch ? parsePositiveNumber(heightMatch[1], "data-height") : 1000,
   };
+}
+
+function parseChromiumRevision(name) {
+  const match = /^chromium-(\d+)$/.exec(name);
+  return match ? Number(match[1]) : -1;
 }
 
 function findPlaywrightChromium() {
@@ -61,8 +101,10 @@ function findPlaywrightChromium() {
     if (!existsSync(cacheDir)) continue;
     const entries = readdirSync(cacheDir)
       .filter((name) => name.startsWith("chromium-"))
-      .sort()
-      .reverse();
+      .sort((a, b) => {
+        const diff = parseChromiumRevision(b) - parseChromiumRevision(a);
+        return diff !== 0 ? diff : b.localeCompare(a);
+      });
 
     for (const entry of entries) {
       const candidates = [

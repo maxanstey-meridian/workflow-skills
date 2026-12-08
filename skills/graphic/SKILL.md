@@ -32,7 +32,7 @@ Turn a discussed concept, code structure, diagram, or comparison into a crisp da
 
 ## Design rules
 
-- **No chrome.** Never add a top pill/badge/date bar or a bottom tagline/CTA footer. The thin 4px top coral bar is the only frame element.
+- **No chrome.** Never add a top pill/badge/date bar or a bottom tagline/CTA footer. The thin 5px top coral bar is the only frame element.
 - **Canvas sizes:**
   - `4:5` (default, portrait social): `data-width="800" data-height="1000"` -> `1600x2000` PNG.
   - `1:1` (square): `data-width="880" data-height="880"` -> `1760x1760` PNG.
