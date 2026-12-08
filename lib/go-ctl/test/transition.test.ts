@@ -202,7 +202,7 @@ describe("selectReadyPieces", () => {
 
     assert.deepEqual(selectReadyPieces(spec, [], []), ["P1", "P3"]);
     assert.deepEqual(selectReadyPieces(spec, ["P1", "P3"], []), ["P2"]);
-    assert.deepEqual(selectReadyPieces(spec, [], ["P1"]), ["P2", "P3"]);
+    assert.deepEqual(selectReadyPieces(spec, [], ["P1"]), ["P3"]);
   });
 });
 

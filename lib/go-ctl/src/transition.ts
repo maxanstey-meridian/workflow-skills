@@ -181,6 +181,15 @@ export const selectReadyPieces = (
 ): string[] => {
   const builtSet = new Set(builtPieces);
   const failedSet = new Set(failedPieces);
+  const failedOwnedPaths = new Set<string>();
+  for (const piece of spec.pieces) {
+    if (failedSet.has(piece.id)) {
+      for (const ownedPath of piece.owns) {
+        failedOwnedPaths.add(normalizeOwnedPath(ownedPath));
+      }
+    }
+  }
+
   const selected: string[] = [];
   const waveOwnedPaths = new Set<string>();
 
@@ -194,7 +203,11 @@ export const selectReadyPieces = (
     }
 
     const normalizedPaths = piece.owns.map(normalizeOwnedPath);
-    if (normalizedPaths.some((ownedPath) => waveOwnedPaths.has(ownedPath))) {
+    if (
+      normalizedPaths.some(
+        (ownedPath) => failedOwnedPaths.has(ownedPath) || waveOwnedPaths.has(ownedPath),
+      )
+    ) {
       continue;
     }
 
