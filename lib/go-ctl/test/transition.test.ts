@@ -163,6 +163,47 @@ describe("selectReadyPieces", () => {
     assert.deepEqual(selectReadyPieces(spec, ["P1"], ["P2"]), ["P3"]);
     assert.deepEqual(selectReadyPieces(spec, ["P1", "P2"], []), ["P3", "P4"]);
   });
+
+  it("serialises ready pieces that share an owned path across waves while keeping non-overlapping pieces parallel", () => {
+    const spec = makeSpec({
+      pieces: [
+        {
+          id: "P1",
+          name: "First piece",
+          owns: ["a.ts", "./shared.ts"],
+          after: [],
+          now: "missing",
+          reuse: "none",
+          change: "edit shared.ts for P1",
+          proof: "test a",
+        },
+        {
+          id: "P2",
+          name: "Second piece sharing shared.ts",
+          owns: ["b.ts", "shared.ts"],
+          after: [],
+          now: "missing",
+          reuse: "none",
+          change: "edit shared.ts for P2",
+          proof: "test b",
+        },
+        {
+          id: "P3",
+          name: "Independent piece",
+          owns: ["c.ts"],
+          after: [],
+          now: "missing",
+          reuse: "none",
+          change: "add c.ts",
+          proof: "test c",
+        },
+      ],
+    });
+
+    assert.deepEqual(selectReadyPieces(spec, [], []), ["P1", "P3"]);
+    assert.deepEqual(selectReadyPieces(spec, ["P1", "P3"], []), ["P2"]);
+    assert.deepEqual(selectReadyPieces(spec, [], ["P1"]), ["P2", "P3"]);
+  });
 });
 
 describe("advanceGo — DAG rounds and parallel builders", () => {

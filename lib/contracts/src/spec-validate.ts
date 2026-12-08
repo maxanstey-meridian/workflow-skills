@@ -6,7 +6,7 @@ const VISITED = 2;
 
 type VisitState = typeof UNVISITED | typeof VISITING | typeof VISITED;
 
-const normalizeOwnedPath = (rawPath: string): string => rawPath.replace(/^(?:\.\/)+/, "");
+export const normalizeOwnedPath = (rawPath: string): string => rawPath.replace(/^(?:\.\/)+/, "");
 
 const checkUniqueIds = (
   ids: ReadonlyArray<string>,
@@ -90,33 +90,25 @@ export const validateSpec = (spec: Spec): ValidationIssue[] => {
     }
   }
 
-  const ownedBy = new Map<string, string>();
   for (let pieceIndex = 0; pieceIndex < spec.pieces.length; pieceIndex += 1) {
     const piece = spec.pieces[pieceIndex];
     if (piece === undefined) {
       continue;
     }
+    const seenInPiece = new Set<string>();
     for (let ownsIndex = 0; ownsIndex < piece.owns.length; ownsIndex += 1) {
       const rawPath = piece.owns[ownsIndex];
       if (rawPath === undefined) {
         continue;
       }
       const normalized = normalizeOwnedPath(rawPath);
-      const existingOwner = ownedBy.get(normalized);
-      if (existingOwner !== undefined) {
-        if (existingOwner === piece.id) {
-          issues.push({
-            path: `pieces[${pieceIndex}].owns[${ownsIndex}]`,
-            message: `duplicate owned path "${normalized}" within piece "${piece.id}"`,
-          });
-        } else {
-          issues.push({
-            path: `pieces[${pieceIndex}].owns[${ownsIndex}]`,
-            message: `owned path "${normalized}" in piece "${piece.id}" overlaps with piece "${existingOwner}"`,
-          });
-        }
+      if (seenInPiece.has(normalized)) {
+        issues.push({
+          path: `pieces[${pieceIndex}].owns[${ownsIndex}]`,
+          message: `duplicate owned path "${normalized}" within piece "${piece.id}"`,
+        });
       } else {
-        ownedBy.set(normalized, piece.id);
+        seenInPiece.add(normalized);
       }
     }
   }

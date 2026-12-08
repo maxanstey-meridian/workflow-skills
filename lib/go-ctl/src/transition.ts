@@ -11,6 +11,7 @@ import {
 } from "../../contracts/src/report-schemas.ts";
 import { validateGoAudit, validateGoCritic } from "../../contracts/src/report-validate.ts";
 import type { Spec, ValidationIssue } from "../../contracts/src/spec-schema.ts";
+import { normalizeOwnedPath } from "../../contracts/src/spec-validate.ts";
 import {
   AUDIT_REPORT_FILE_NAME,
   auditorBrief,
@@ -180,14 +181,30 @@ export const selectReadyPieces = (
 ): string[] => {
   const builtSet = new Set(builtPieces);
   const failedSet = new Set(failedPieces);
-  return spec.pieces
-    .filter(
-      (piece) =>
-        !builtSet.has(piece.id) &&
-        !failedSet.has(piece.id) &&
-        piece.after.every((dep) => builtSet.has(dep)),
-    )
-    .map((piece) => piece.id);
+  const selected: string[] = [];
+  const waveOwnedPaths = new Set<string>();
+
+  for (const piece of spec.pieces) {
+    if (
+      builtSet.has(piece.id) ||
+      failedSet.has(piece.id) ||
+      !piece.after.every((dep) => builtSet.has(dep))
+    ) {
+      continue;
+    }
+
+    const normalizedPaths = piece.owns.map(normalizeOwnedPath);
+    if (normalizedPaths.some((ownedPath) => waveOwnedPaths.has(ownedPath))) {
+      continue;
+    }
+
+    selected.push(piece.id);
+    for (const ownedPath of normalizedPaths) {
+      waveOwnedPaths.add(ownedPath);
+    }
+  }
+
+  return selected;
 };
 
 const startNextRoundOrAudit = (

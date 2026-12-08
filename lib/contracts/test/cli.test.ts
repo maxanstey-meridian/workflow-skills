@@ -187,7 +187,7 @@ describe("spec-ctl validate spec", () => {
     assert.match(invalidKind.stderr, /oracleCase\.kind:.*missing or invalid kind/);
   });
 
-  it("exits 1 on overlapping owns or unknown keys", () => {
+  it("allows shared owns across pieces and exits 1 on duplicate owns within a piece or unknown keys", () => {
     const dir = makeTempDir("spec-invalid");
     const specPath = path.join(dir, "spec.yaml");
     writeYaml(
@@ -218,9 +218,30 @@ describe("spec-ctl validate spec", () => {
       }),
     );
 
-    const overlap = runCli(["validate", "spec", specPath]);
-    assert.equal(overlap.status, 1);
-    assert.match(overlap.stderr, /pieces\[1\]\.owns\[0\]:.*overlaps/);
+    const shared = runCli(["validate", "spec", specPath]);
+    assert.equal(shared.status, 0);
+    assert.equal(shared.stdout.trim(), "OK");
+
+    writeYaml(
+      specPath,
+      makeValidSpec({
+        pieces: [
+          {
+            id: "P1",
+            name: "First",
+            owns: ["src/a.ts", "./src/a.ts"],
+            after: [],
+            now: "Now.",
+            reuse: "None.",
+            change: "Change.",
+            proof: "test",
+          },
+        ],
+      }),
+    );
+    const dupInPiece = runCli(["validate", "spec", specPath]);
+    assert.equal(dupInPiece.status, 1);
+    assert.match(dupInPiece.stderr, /pieces\[0\]\.owns\[1\]:.*duplicate owned path/);
 
     writeYaml(specPath, makeValidSpec({ extraTypoKey: true }));
     const unknownKey = runCli(["validate", "spec", specPath]);

@@ -90,7 +90,7 @@ parked: # optional; omit or [] when none
     why: <why>
 ```
 
-- One owner per file: no two pieces list the same file in `owns`. Fold pieces that share a file, or that exist only for each other, into one.
+- Fold pieces that exist only for each other into one. Two pieces may share a file in `owns` when genuinely distinct pieces both touch it (such as a shared registration, index, or config file); `/go` runs pieces that share an owned path in separate waves rather than in parallel, and `after` still enforces order when one depends on the other.
 - Piece IDs are `P1`, `P2`, and so on; Decision IDs are `D1`, `D2`, and so on; Open-ask IDs are `A1`, `A2`, and so on. `after` names every piece whose result this one needs. A shared change applied in three or more places is built first as one piece with one consumer; the pieces applying it elsewhere name that piece in `after`.
 - Point at code by symbol and a short quoted fragment, never by line number.
 - A Decision says what was decided and why, not the options it beat. Each lives once, in `decisions`, and is edited in place: no dated layers.

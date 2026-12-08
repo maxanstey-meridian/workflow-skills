@@ -235,7 +235,7 @@ describe("validateSpec", () => {
     assert.match(builtAskIssues[0]?.message ?? "", /built/);
   });
 
-  it("reports duplicate owned paths within one piece and overlaps across pieces", () => {
+  it("reports duplicate owned paths within one piece and allows shared owned paths across pieces", () => {
     const dupWithinPiece = makeBaseSpec({
       pieces: [makePiece("P1", ["src/a.ts", "./src/a.ts"])],
     });
@@ -247,10 +247,7 @@ describe("validateSpec", () => {
     const overlapAcrossPieces = makeBaseSpec({
       pieces: [makePiece("P1", ["./a.ts"]), makePiece("P2", ["a.ts"])],
     });
-    const overlapIssues = validateSpec(overlapAcrossPieces);
-    assert.equal(overlapIssues.length, 1);
-    assert.equal(overlapIssues[0]?.path, "pieces[1].owns[0]");
-    assert.match(overlapIssues[0]?.message ?? "", /overlaps with piece "P1"/);
+    assert.deepEqual(validateSpec(overlapAcrossPieces), []);
   });
 
   it("reports missing after IDs, self-cycles, and multi-node cycles while allowing valid DAGs", () => {
