@@ -9,10 +9,12 @@ coding/fix-a-gap-never-document-it.md
 coding/cite-the-tracked-fix-beside-any-documented-gap.md
 coding/make-valid-input-work-never-refuse-it.md
 coding/fix-the-root-cause-not-the-symptom.md
+coding/challenge-the-boundary-when-a-workaround-needs-its-own-bug-fixes.md
 coding/use-a-maintained-library-before-building-machinery.md
 coding/record-why-no-library-fits-before-hand-rolling.md
 coding/test-hand-rolled-machinery-as-infrastructure.md
 coding/leave-commodity-mechanics-to-the-library.md
+coding/feed-the-engine-the-right-input-never-reinterpret-its-errors.md
 coding/prove-the-invariant-even-when-a-library-provides-the-capability.md
 coding/keep-third-party-types-inside-the-adapter.md
 coding/turn-off-library-behaviour-that-breaks-an-invariant.md

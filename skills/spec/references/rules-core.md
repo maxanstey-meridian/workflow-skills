@@ -14,6 +14,7 @@ Each line is one rule: its title, its one sentence, and the file that holds it.
 - **Record why no library fits before hand-rolling.** When you hand-roll machinery, record the exact constraint that ruled out each established option. [`coding/record-why-no-library-fits-before-hand-rolling.md`]
 - **Test hand-rolled machinery as infrastructure.** Test custom general-purpose machinery as infrastructure, not as incidental helper code. [`coding/test-hand-rolled-machinery-as-infrastructure.md`]
 - **Leave commodity mechanics to the library.** Leave commodity protocol and runtime mechanics to the adopted library while keeping product rules, ports, idempotency, transaction boundaries, failure interpretation, and orchestration in the application; never fork an SDK's job into app code. [`coding/leave-commodity-mechanics-to-the-library.md`]
+- **Feed the engine the right input, never reinterpret its errors.** When an engine (compiler, validator, query planner, linter, or diff tool) flags something because of a known rule difference, express that rule in the input or the engine's configuration rather than writing post-hoc code that re-implements the engine's semantics to filter its output. [`coding/feed-the-engine-the-right-input-never-reinterpret-its-errors.md`]
 - **Keep third-party types inside the adapter.** Put a third-party library behind the owning module's port when the application needs its own terms or isolation, keeping library types and exceptions inside the adapter. [`coding/keep-third-party-types-inside-the-adapter.md`]
 - **Turn off library behaviour that breaks an invariant.** Configure or disable any library behaviour that conflicts with an application invariant, especially hidden retries, transactions, caching, or background execution. [`coding/turn-off-library-behaviour-that-breaks-an-invariant.md`]
 - **Extract shared mechanics, never copy-paste an engine.** Reuse an existing engine or extract shared mechanics into one owner whenever two or more consumers need the same non-trivial behaviour (such as batch stores, persistence or query pipelines, retry or queue runners, or protocol codecs) rather than copy-pasting it across sibling files. [`coding/extract-shared-mechanics-never-copy-paste-an-engine.md`]
@@ -118,6 +119,15 @@ Good: The export escapes the name.
 
 Bad: Adding a null check at five call sites of a function that wrongly returns null.
 Good: Fixing the function's return type and body once.
+<!-- rule: coding/challenge-the-boundary-when-a-workaround-needs-its-own-bug-fixes.md -->
+## Challenge the boundary when a workaround needs its own bug fixes
+
+**Default:** When a change fixes an edge case inside a workaround, shim, or post-hoc filter — especially in a file that has grown across recent commits — stop and check whether moving the rule to the owning boundary eliminates the workaround instead of hardening it.
+
+**When:** Writing or reviewing a fix in any codebase, including test harnesses.
+
+Bad: Patching a third consecutive edge case inside an error-suppression helper because each local fix is clean and passes its unit tests.
+Good: Replacing the error-suppression helper with a configuration or input change at the owning boundary and deleting the helper.
 <!-- rule: coding/use-a-maintained-library-before-building-machinery.md -->
 ## Use a maintained library before building machinery
 
@@ -154,6 +164,15 @@ Good: Integration tests of the poller itself.
 
 Bad: A `PaymentGateway` re-implementing the SDK's request signing while leaving the SDK unused.
 Good: The SDK signs and sends; the application decides what a failed charge means and when to retry.
+<!-- rule: coding/feed-the-engine-the-right-input-never-reinterpret-its-errors.md -->
+## Feed the engine the right input, never reinterpret its errors
+
+**Law:** When an engine (compiler, validator, query planner, linter, or diff tool) flags something because of a known rule difference, express that rule in the input or the engine's configuration rather than writing post-hoc code that re-implements the engine's semantics to filter its output.
+
+**When:** Product or test code wrapping any authoritative engine whose output is being filtered, suppressed, or re-classified by inspecting the original input.
+
+Bad: Letting a validator or linter fail on a known convention, then writing a tree walker to inspect the original input and discard "expected" errors from its output.
+Good: Configuring the engine — or applying a small, local transform to the input before running it — so the engine evaluates the exact rule natively.
 <!-- rule: coding/prove-the-invariant-even-when-a-library-provides-the-capability.md -->
 ## Prove the invariant even when a library provides the capability
 
