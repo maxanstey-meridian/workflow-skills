@@ -20,6 +20,14 @@ export const OracleCaseRefSchema = z
   .strict();
 export type OracleCaseRef = z.infer<typeof OracleCaseRefSchema>;
 
+export const JourneySchema = z
+  .object({
+    outcome: z.string().min(1),
+    proof: z.string().min(1),
+  })
+  .strict();
+export type Journey = z.infer<typeof JourneySchema>;
+
 export const PremiseItemSchema = z
   .object({
     assumed: z.string().min(1),
@@ -96,6 +104,7 @@ export const SpecSchema = z
     title: z.string().min(1),
     status: SpecStatusSchema,
     intent: z.string().min(1),
+    journeys: z.array(JourneySchema).default([]),
     premise: z.array(PremiseItemSchema).default([]),
     oracleCase: OracleCaseRefSchema.optional(),
     decisions: z.array(DecisionSchema).default([]),

@@ -36,6 +36,7 @@ const makeSpec = (overrides: Partial<Spec> = {}): Spec => ({
   title: "Demo spec",
   status: "building",
   intent: "Build demo.",
+  journeys: [],
   premise: [],
   decisions: [
     {

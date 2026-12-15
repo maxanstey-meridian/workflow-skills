@@ -145,6 +145,62 @@ describe("SpecSchema", () => {
     });
     assert.equal(badAsk.success, false);
   });
+
+  it("defaults omitted journeys to [] and validates valid and invalid journeys entries", () => {
+    const omitted = makeBaseSpec();
+    assert.deepEqual(omitted.journeys, []);
+
+    const withJourneys = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [
+        {
+          outcome: "Operator records a handover note and the next shift reads it.",
+          proof: "Playwright handover test saves the note and verifies it on the shift view.",
+        },
+      ],
+    });
+    assert.equal(withJourneys.success, true);
+    if (withJourneys.success) {
+      assert.equal(withJourneys.data.journeys.length, 1);
+      assert.deepEqual(validateSpec(withJourneys.data), []);
+    }
+
+    const missingOutcome = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [{ proof: "Integration test passes." }],
+    });
+    assert.equal(missingOutcome.success, false);
+
+    const missingProof = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [{ outcome: "User recovers from an expired token." }],
+    });
+    assert.equal(missingProof.success, false);
+
+    const emptyOutcome = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [{ outcome: "", proof: "Test passes." }],
+    });
+    assert.equal(emptyOutcome.success, false);
+
+    const emptyProof = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [{ outcome: "User sees the saved note.", proof: "" }],
+    });
+    assert.equal(emptyProof.success, false);
+
+    const unknownKey = SpecSchema.safeParse({
+      ...makeBaseSpec(),
+      journeys: [
+        {
+          outcome: "User sees the saved note.",
+          proof: "Test passes.",
+          extra: "nope",
+        },
+      ],
+    });
+    assert.equal(unknownKey.success, false);
+  });
 });
 
 describe("validateSpec", () => {

@@ -302,6 +302,89 @@ describe("spec-ctl validate spec", () => {
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /Failed to read/);
   });
+
+  it("validates journeys entries, rejects missing/unknown keys with exit 1, and rejects folded scalars with exit 2", () => {
+    const dir = makeTempDir("spec-journeys");
+    const specPath = path.join(dir, "spec.yaml");
+
+    writeYaml(
+      specPath,
+      makeValidSpec({
+        journeys: [
+          {
+            outcome: "User saves a setting and sees existing items updated.",
+            proof: "End-to-end test edits the setting and checks the existing item.",
+          },
+        ],
+      }),
+    );
+    const ok = runCli(["validate", "spec", specPath]);
+    assert.equal(ok.status, 0);
+    assert.equal(ok.stdout.trim(), "OK");
+
+    writeYaml(
+      specPath,
+      makeValidSpec({
+        journeys: [{ proof: "Missing outcome." }],
+      }),
+    );
+    const missingOutcome = runCli(["validate", "spec", specPath]);
+    assert.equal(missingOutcome.status, 1);
+    assert.match(missingOutcome.stderr, /journeys\[0\]\.outcome/);
+
+    writeYaml(
+      specPath,
+      makeValidSpec({
+        journeys: [{ outcome: "Missing proof." }],
+      }),
+    );
+    const missingProof = runCli(["validate", "spec", specPath]);
+    assert.equal(missingProof.status, 1);
+    assert.match(missingProof.stderr, /journeys\[0\]\.proof/);
+
+    writeYaml(
+      specPath,
+      makeValidSpec({
+        journeys: [{ outcome: "Has extra.", proof: "Test.", extraKey: true }],
+      }),
+    );
+    const unknownKey = runCli(["validate", "spec", specPath]);
+    assert.equal(unknownKey.status, 1);
+    assert.match(unknownKey.stderr, /Unrecognized key/i);
+
+    const foldedJourneyPath = path.join(dir, "folded-journey.yaml");
+    fs.writeFileSync(
+      foldedJourneyPath,
+      [
+        "title: Folded journey spec",
+        "status: agreed",
+        "intent: Check folded scalar rejection inside journeys.",
+        "journeys:",
+        "  - outcome: >-",
+        "      Folded scalar inside a journey outcome.",
+        "    proof: Unit test.",
+        "builtPieces: []",
+        "pieces:",
+        "  - id: P1",
+        "    name: First",
+        "    owns:",
+        "      - src/a.ts",
+        "    after: []",
+        "    now: Now.",
+        "    reuse: None.",
+        "    change: Change.",
+        "    proof: test",
+        "doneMeans:",
+        "  - cmd: pnpm test",
+        "    proves: Tests pass.",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    const foldedJourney = runCli(["validate", "spec", foldedJourneyPath]);
+    assert.equal(foldedJourney.status, 2);
+    assert.match(foldedJourney.stderr, /Folded block scalars.*journeys\[0\]\.outcome/);
+  });
 });
 
 describe("spec-ctl validate cold-read", () => {
@@ -723,6 +806,26 @@ describe("spec-ctl render", () => {
     assert.match(specRes.stdout, /^# Spec: YAML pipeline contracts/m);
     assert.match(specRes.stdout, /\*\*Status:\*\* agreed/);
     assert.match(specRes.stdout, /### P1 Core CLI/);
+    assert.doesNotMatch(specRes.stdout, /## Journeys/);
+
+    const specWithJourneysPath = path.join(dir, "spec-journeys.yaml");
+    writeYaml(
+      specWithJourneysPath,
+      makeValidSpec({
+        journeys: [
+          {
+            outcome: "Author sees rendered journeys immediately after intent.",
+            proof: "CLI render test checks heading order and bullet formatting.",
+          },
+        ],
+      }),
+    );
+    const specWithJourneysRes = runCli(["render", "spec", specWithJourneysPath]);
+    assert.equal(specWithJourneysRes.status, 0);
+    assert.match(
+      specWithJourneysRes.stdout,
+      /## Intent\nValidate and render YAML pipeline artifacts\.\n\n## Journeys\n- \*\*Outcome:\*\* Author sees rendered journeys immediately after intent\. \*\*Proof:\*\* CLI render test checks heading order and bullet formatting\./,
+    );
 
     // Invalid structural spec exits 1 on render
     const badSpecPath = path.join(dir, "bad-spec.yaml");

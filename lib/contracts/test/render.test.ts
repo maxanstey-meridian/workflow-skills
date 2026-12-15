@@ -55,13 +55,14 @@ describe("renderSpec", () => {
 
     assert.equal(renderSpec(spec), expected);
     assert.doesNotMatch(renderSpec(spec), /\*\*Oracle case:\*\*/);
+    assert.doesNotMatch(renderSpec(spec), /## Journeys/);
     assert.doesNotMatch(renderSpec(spec), /## Premise/);
     assert.doesNotMatch(renderSpec(spec), /## Decisions/);
     assert.doesNotMatch(renderSpec(spec), /## Invariants and docs/);
     assert.doesNotMatch(renderSpec(spec), /## Parked/);
   });
 
-  it("renders a full spec with oracleCase, premise, decisions, openAsks, outOfScope, and parked", () => {
+  it("renders a full spec with oracleCase, journeys, premise, decisions, openAsks, outOfScope, and parked", () => {
     const spec = SpecSchema.parse({
       title: "Full pipeline spec",
       status: "draft",
@@ -70,6 +71,16 @@ describe("renderSpec", () => {
         kind: "cli",
       },
       intent: "Validate and render all pipeline YAML artifacts.",
+      journeys: [
+        {
+          outcome: "Author validates a spec and renders its Markdown summary.",
+          proof: "CLI test runs validate spec and render spec on a valid YAML file.",
+        },
+        {
+          outcome: "Operator recovers when a spec contains a folded block scalar.",
+          proof: "CLI test asserts exit 2 naming the offending field path.",
+        },
+      ],
       premise: [
         {
           assumed: "Specs stay Markdown.",
@@ -161,6 +172,10 @@ describe("renderSpec", () => {
       "",
       "## Intent",
       "Validate and render all pipeline YAML artifacts.",
+      "",
+      "## Journeys",
+      "- **Outcome:** Author validates a spec and renders its Markdown summary. **Proof:** CLI test runs validate spec and render spec on a valid YAML file.",
+      "- **Outcome:** Operator recovers when a spec contains a folded block scalar. **Proof:** CLI test asserts exit 2 naming the offending field path.",
       "",
       "## Premise",
       "- **Assumed:** Specs stay Markdown. **Actual:** Specs move to YAML. **Correction:** Build in a worktree first.",

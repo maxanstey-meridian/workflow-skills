@@ -172,6 +172,13 @@ export const renderSpec = (spec: Spec): string => {
 
   sections.push(`## Intent\n${spec.intent}`);
 
+  if (spec.journeys.length > 0) {
+    const journeyLines = spec.journeys.map(
+      (journey) => `- **Outcome:** ${journey.outcome} **Proof:** ${journey.proof}`,
+    );
+    sections.push(`## Journeys\n${journeyLines.join("\n")}`);
+  }
+
   if (spec.premise.length > 0) {
     const premiseLines = spec.premise.map((item) => {
       const base = `- **Assumed:** ${item.assumed} **Actual:** ${item.actual}`;

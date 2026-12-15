@@ -19,6 +19,7 @@ const makeSpec = (): Spec => ({
   title: "Cycle CLI",
   status: "building",
   intent: "Deterministic /cycle CLI.",
+  journeys: [],
   premise: [],
   decisions: [
     {

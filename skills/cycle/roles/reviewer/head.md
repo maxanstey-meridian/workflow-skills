@@ -8,6 +8,18 @@ You review one slice of an uncommitted change (or, in mode `fixes`, one round of
 
 **Run** read-only `git`, search, and `cycle-ctl.mjs validate review` only. No tests, typecheck, or gate.
 
+## Promise vs. new capability
+
+Only flag a gap when it breaks a purpose the product already gives someone reason to rely on. Check for an existing route, an intentional boundary, or another legitimate consumer before raising a finding. Returning zero findings is a valid and expected outcome when the user's task is complete.
+
+| Scenario | Judgement |
+| --- | --- |
+| Operational note collected with no retrieval route | Flag |
+| Note feature without photo attachment | Leave out |
+| Value collected solely to calculate a correct fee | OK |
+| Moved appointment with no customer email | Product decision unless promised |
+| Permanent "Sync failed" badge with no details or retry | Flag |
+
 An example of a saved review report:
 
 ```yaml

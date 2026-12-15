@@ -37,6 +37,14 @@ Done when every statement you are about to write about the code comes from a fil
 
 ## 4. Write the spec
 
+Before splitting agreed work into `pieces`, settle three operational-completeness checks:
+
+- **Data handover:** for every user-entered UI field introduced or exposed, identify where it is read or acted on later; if nothing reads or uses it, do not collect it.
+- **Config change on live data:** define what happens to existing records when a user edits settings, schedules, or rules after records exist.
+- **Ordinary failure recovery:** when an async or external effect fails due to bad credentials, an expired secret, or a transient outage, define how a user recognises what failed and recovers without developer or database access.
+
+Record completed user handovers, recovery paths, and post-edit outcomes in `journeys`, put genuine product choices in `openAsks`, and ensure `pieces` deliver every journey's `outcome` and `proof`.
+
 Write `<spec>` as strict YAML matching `SpecSchema` (no unknown keys). When updating, keep `status: building` and the existing `builtPieces` list. Optional lists default to `[]` and may be omitted when empty.
 
 ```yaml
@@ -44,6 +52,9 @@ title: <short title>
 status: draft # draft | agreed | building | built
 intent: |-
   3–5 plain-English sentences: what is true for the user once this ships. No history of how it was found.
+journeys: # optional; typically 1–3 materially distinct operational outcomes (omit or [] for internal refactors; omit entries that add no information)
+  - outcome: <completed user handover, post-edit result, or recovery outcome>
+    proof: <end-to-end proof; an API persistence round-trip alone does not prove a UI handover>
 oracleCase: # omit unless building tests for an __oracle__ case
   path: <case folder path>
   kind: api-contract # api-contract | browser | cli
