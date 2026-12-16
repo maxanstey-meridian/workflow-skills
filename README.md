@@ -2,7 +2,7 @@
 
 **Agree the work before the agent builds it, and never let it review its own code.**
 
-These are the house routines for any agent that loads [Agent Skills](https://agentskills.io/specification) (`SKILL.md` folders). `/spec` writes the work you agreed into one file, `/go` builds it through subagents and leaves it uncommitted, and `/cycle` has fresh subagents review it, fix it, and commit it. Around them, `/waypoint` carries a session across a compaction, `/slop-hunt` finds weight the code hasn't earned, `/readme` keeps a README true to the code, and `/oracle` pins down expected test behaviour in Zod-validated YAML before tests are written. Each skill carries the procedure and the doctrine rules it needs, generated into its own folder, and `AGENTS.md` holds the shared rules, in every session and between routines.
+These are the house routines for any agent that loads [Agent Skills](https://agentskills.io/specification) (`SKILL.md` folders). `/brief` aligns on invariants, codebase seams, sub-slice sequencing, and premise checks before speccing, `/consider` gives a senior engineering counterpart's read-only judgement on a plan, trade-off, or another agent's findings, `/spec` writes the work you agreed into one file, `/go` builds it through subagents and leaves it uncommitted, and `/cycle` has fresh subagents review it, fix it, and commit it. Around them, `/waypoint` carries a session across a compaction, `/slop-hunt` finds weight the code hasn't earned, `/readme` keeps a README true to the code, and `/oracle` pins down expected test behaviour in Zod-validated YAML before tests are written. Each skill carries the procedure and the doctrine rules it needs, generated into its own folder, and `AGENTS.md` holds the shared rules, in every session and between routines.
 
 It does the job of typing "usual process; subagents, don't commit, then we'll cycle" at the end of every conversation, without the agent improvising what you meant. The agent commits only when you say "commit" or run `/cycle`, and pushes, tags, or deploys only when you name that action. That's a rule the agent follows, not a lock on git.
 
@@ -31,7 +31,7 @@ Then, for each agent you use, run the install with its name:
 sh ~/src/workflow-skills/install.sh <agent>
 ```
 
-It links the workflow skills (`spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
+It links the workflow skills (`brief`, `consider`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
 
 [`INSTALL.md`](INSTALL.md) has the rest: what the install will and won't touch, a section for each agent (where its skills and rules go, how to call a skill, and how to check the install), what to put in each repo, and how to update or uninstall.
 
@@ -39,6 +39,8 @@ It links the workflow skills (`spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `r
 
 | Skill | What it does | Never |
 |---|---|---|
+| `/brief [<name or path>]` | Writes or updates a pre-spec planning brief at `.plans/plan-<name>.md`. | Edits code, runs builds, or commits. |
+| `/consider [<path or topic>]` | Gives a senior engineering counterpart's read-only judgement on a plan, trade-off, or another agent's findings. | Edits code, runs builds, writes reports, or commits. |
 | `/spec` | Writes the agreed work into one spec file. | Edits code or commits. |
 | `/go <spec path>` | Builds the spec through subagents and leaves it uncommitted. | Commits or pushes. |
 | `/cycle [<spec path>] [full \| diff] [--allow-partial]` | Reviews all uncommitted work with fresh subagents, fixes it, and commits it. | Pushes, tags, or publishes. |
@@ -47,6 +49,10 @@ It links the workflow skills (`spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `r
 | `/readme [path]` | Brings the README up to date with the code, or writes one. | Commits or pushes. |
 | `/oracle` | Pins down expected test behaviour in Zod-validated YAML before tests are written, then hands off to `/spec`. | Writes tests, or edits locked YAML. |
 | `meridian` | The house doctrine the routines hold work to, as a library of rules. | |
+
+**`/brief`** inspects actual codebase seams read-only and writes or updates a prose Markdown brief at `.plans/plan-<name>.md` covering governing invariants, settled architecture decisions, sub-slice sequencing, premise checks, library evaluations, and open product calls before `/spec`. It runs single-pass with no schema, no builds, and no code edits.
+
+**`/consider`** is a read-only thinking and discussion routine: it inspects the real code and Meridian Laws and gives a direct, evidence-backed engineering judgement on a plan, spec, trade-off, or another agent's findings, without review theatre, fixed templates, or subagent fan-out.
 
 **`/spec`** writes strict YAML to `.plans/spec-<name>.yaml` and validates it with `spec-ctl.mjs` (rejecting unknown keys and folded YAML block scalars `>` and `>-`), then runs a fresh cold reader before handing off to `/go` and `/cycle`. It runs no build and no gate.
 
@@ -108,7 +114,7 @@ A test matches its row by lowercase-alphanumeric equality with the row's `id`, s
 
 ## The routine in practice
 
-Talk the work through, then run `/spec` and answer its asks. Run `/go <spec path>` with the path `/spec` reports, review the diff yourself, and run `/cycle <spec path> [full | diff]`. For work that has no spec, run `/cycle [full | diff]`. Run `/waypoint` before you compact a session (your agent's compact or summarise command, which shrinks the conversation to a summary) or step away.
+Talk the work through (or run `/brief` first for multi-slice or architectural work), then run `/spec` and answer its asks. Run `/go <spec path>` with the path `/spec` reports, review the diff yourself, and run `/cycle <spec path> [full | diff]`. For work that has no spec, run `/cycle [full | diff]`. Run `/waypoint` before you compact a session (your agent's compact or summarise command, which shrinks the conversation to a summary) or step away.
 
 A full run can use plan quota or API spend and can take as long as the repo's gate. Which model each kind of subagent runs on is yours to set: see "Subagent models" in `AGENTS.md`.
 

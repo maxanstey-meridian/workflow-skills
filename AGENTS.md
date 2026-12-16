@@ -3,7 +3,7 @@ alwaysApply: true
 ---
 # Global agent rules
 
-These rules apply in every repo. House engineering doctrine lives in the `meridian` skill; repo facts (commands, gate, never-commit paths) live in the repo's instructions (see Routines). While a workflow routine (`/spec`, `/go`, `/cycle`, `/waypoint`, `/slop-hunt`, `/readme`, or `/oracle`) runs, its steps and report format win over this file.
+These rules apply in every repo. House engineering doctrine lives in the `meridian` skill; repo facts (commands, gate, never-commit paths) live in the repo's instructions (see Routines). While a workflow routine (`/brief`, `/consider`, `/spec`, `/go`, `/cycle`, `/waypoint`, `/slop-hunt`, `/readme`, or `/oracle`) runs, its steps and report format win over this file.
 
 Personal preferences go in your agent's personal instructions or settings, never here. Edit this file through its repo.
 
