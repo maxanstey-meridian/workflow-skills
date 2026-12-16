@@ -31,7 +31,7 @@ Then, for each agent you use, run the install with its name:
 sh ~/src/workflow-skills/install.sh <agent>
 ```
 
-It links the workflow skills (`brief`, `consider`, `ask-consider`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
+It links the workflow skills (`brief`, `consider`, `ask-consider`, `ask-go`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
 
 [`INSTALL.md`](INSTALL.md) has the rest: what the install will and won't touch, a section for each agent (where its skills and rules go, how to call a skill, and how to check the install), what to put in each repo, and how to update or uninstall.
 
@@ -42,6 +42,7 @@ It links the workflow skills (`brief`, `consider`, `ask-consider`, `spec`, `go`,
 | `/brief [<name or path>]` | Writes or updates a pre-spec planning brief at `.plans/plan-<name>.md`. | Edits code, runs builds, or commits. |
 | `/consider [<path or topic>]` | Gives a senior engineering counterpart's read-only judgement on a plan, trade-off, or another agent's findings. | Edits code, runs builds, writes reports, or commits. |
 | `/ask-consider <tab> [topic]` | Asks a Herdr terminal peer to `/consider`, then fact-checks and earned-cost-filters its reply (requires `hc`). | Auto-edits, ping-pongs with the peer, or commits. |
+| `/ask-go <tab> [what to do]` | Delegates an implementation or fix task to a Herdr terminal peer, then verifies its diff and checks against disk (requires `hc`). | Auto-edits, reverts, ping-pongs with the peer, or commits. |
 | `/spec` | Writes the agreed work into one spec file. | Edits code or commits. |
 | `/go <spec path>` | Builds the spec through subagents and leaves it uncommitted. | Commits or pushes. |
 | `/cycle [<spec path>] [full \| diff] [--allow-partial]` | Reviews all uncommitted work with fresh subagents, fixes it, and commits it. | Pushes, tags, or publishes. |
@@ -56,6 +57,8 @@ It links the workflow skills (`brief`, `consider`, `ask-consider`, `spec`, `go`,
 **`/consider`** is a read-only thinking and discussion routine: it inspects the real code and Meridian Laws and gives a direct, evidence-backed engineering judgement on a plan, spec, trade-off, or another agent's findings, without review theatre, fixed templates, or subagent fan-out.
 
 **`/ask-consider`** (requires `hc` and a Herdr recipient terminal; works from inside or outside Herdr) dispatches a `/consider` ask to a peer terminal via `hc send` (waking reactively via `hc send $HC_TERMINAL_ID` when inside Herdr, or pulling the reply via `hc wait` + `hc read` when outside Herdr), never ping-pongs with the peer, and filters every peer finding through both a fact gate and an earned-cost gate before presenting batched `1A, 2B` recommendations (where dropping an unearned fix is a first-class recommendation).
+
+**`/ask-go`** (requires `hc` and a Herdr recipient terminal; works from inside or outside Herdr) delegates a concrete implementation or fix task to a peer terminal with explicit scope and uncommitted boundaries, collects its reply via the same inside/outside-Herdr `hc` paths without ping-ponging, and independently checks `git status`/`git diff` and reported tests against disk before reporting verified vs. unverified outcomes and next steps.
 
 **`/spec`** writes strict YAML to `.plans/spec-<name>.yaml` and validates it with `spec-ctl.mjs` (rejecting unknown keys and folded YAML block scalars `>` and `>-`), then runs a fresh cold reader before handing off to `/go` and `/cycle`. It runs no build and no gate.
 
