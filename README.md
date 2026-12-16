@@ -31,7 +31,7 @@ Then, for each agent you use, run the install with its name:
 sh ~/src/workflow-skills/install.sh <agent>
 ```
 
-It links the workflow skills (`brief`, `consider`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
+It links the workflow skills (`brief`, `consider`, `ask-consider`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
 
 [`INSTALL.md`](INSTALL.md) has the rest: what the install will and won't touch, a section for each agent (where its skills and rules go, how to call a skill, and how to check the install), what to put in each repo, and how to update or uninstall.
 
@@ -41,6 +41,7 @@ It links the workflow skills (`brief`, `consider`, `spec`, `go`, `cycle`, `waypo
 |---|---|---|
 | `/brief [<name or path>]` | Writes or updates a pre-spec planning brief at `.plans/plan-<name>.md`. | Edits code, runs builds, or commits. |
 | `/consider [<path or topic>]` | Gives a senior engineering counterpart's read-only judgement on a plan, trade-off, or another agent's findings. | Edits code, runs builds, writes reports, or commits. |
+| `/ask-consider <tab> [topic]` | Asks another Herdr terminal to `/consider`, then fact-checks and earned-cost-filters its reply (`$HC_TERMINAL_ID` only). | Auto-edits, ping-pongs with the peer, or commits. |
 | `/spec` | Writes the agreed work into one spec file. | Edits code or commits. |
 | `/go <spec path>` | Builds the spec through subagents and leaves it uncommitted. | Commits or pushes. |
 | `/cycle [<spec path>] [full \| diff] [--allow-partial]` | Reviews all uncommitted work with fresh subagents, fixes it, and commits it. | Pushes, tags, or publishes. |
@@ -53,6 +54,8 @@ It links the workflow skills (`brief`, `consider`, `spec`, `go`, `cycle`, `waypo
 **`/brief`** inspects actual codebase seams read-only and writes or updates a prose Markdown brief at `.plans/plan-<name>.md` covering governing invariants, settled architecture decisions, sub-slice sequencing, premise checks, library evaluations, and open product calls before `/spec`. It runs single-pass with no schema, no builds, and no code edits.
 
 **`/consider`** is a read-only thinking and discussion routine: it inspects the real code and Meridian Laws and gives a direct, evidence-backed engineering judgement on a plan, spec, trade-off, or another agent's findings, without review theatre, fixed templates, or subagent fan-out.
+
+**`/ask-consider`** (Herdr only, when `$HC_TERMINAL_ID` is set) dispatches a `/consider` ask to a peer terminal via `hc send`, waits reactively for its reply without ping-ponging, and filters every peer finding through both a fact gate and an earned-cost gate before presenting batched `1A, 2B` recommendations (where dropping an unearned fix is a first-class recommendation).
 
 **`/spec`** writes strict YAML to `.plans/spec-<name>.yaml` and validates it with `spec-ctl.mjs` (rejecting unknown keys and folded YAML block scalars `>` and `>-`), then runs a fresh cold reader before handing off to `/go` and `/cycle`. It runs no build and no gate.
 
