@@ -19,7 +19,7 @@ Check whether `$HC_TERMINAL_ID` is set and non-empty. If it is not set, say `/as
 1. Run `hc --skill` first (per Herdr usage rules), then resolve `<tab id or label>` to a concrete terminal ID. If the target is missing or ambiguous, list the active terminals and stop.
 2. Identify what the peer should consider: the explicit `[what to consider]` argument, or the active brief, spec, uncommitted diff, commit, or decision in this conversation.
 3. Send one self-contained message via `hc send <target>` asking the peer to run `/consider` on the named artefact or change (passing absolute file paths, spec paths, or commit SHAs so the peer does not guess), ending with:
-   `Report back via hc send $HC_TERMINAL_ID`
+   `Report back via hc send <this terminal's resolved $HC_TERMINAL_ID>` (substitute this terminal's concrete `$HC_TERMINAL_ID` value into the message; never send the unexpanded `$HC_TERMINAL_ID` variable name, or the peer will expand it to its own ID and reply to itself).
 4. End your turn immediately without blocking on `hc wait`. Let the peer's reply wake this session up.
 
 ## 2. Filter the reply independently
