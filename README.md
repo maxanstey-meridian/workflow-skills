@@ -8,8 +8,8 @@ It does the job of typing "usual process; subagents, don't commit, then we'll cy
 
 ## Prerequisites
 
-- macOS, Linux, or WSL on Windows: the install and the routines use POSIX `sh`, symlinks, and `openssl`.
-- git 2.31 or later: the routines use `git rev-parse --path-format`.
+- macOS, Linux, or WSL on Windows: the install and the routines use POSIX `sh` and `openssl`.
+- git 2.31 or later: the install and the routines use `git rev-parse --path-format`.
 - An agent that loads `SKILL.md` skills and can run shell commands and edit files.
 - Subagents, for `/go`, `/cycle`, `/slop-hunt`, `/oracle`'s filler pass, and `/spec`'s cold read. Without them, `/cycle` and `/slop-hunt` stop and say so, `/spec` reports its cold read as skipped, and `/go` stops before building.
 - Node.js, for `/spec`, `/go`, `/cycle`, `/oracle`, and `/slop-hunt`: each routine ships a self-contained ESM bundle (`spec-ctl.mjs`, `go-ctl.mjs`, `cycle-ctl.mjs`, `ledger.mjs`, and `slop-ctl.mjs`) that runs directly under `node` with no extra install. Running TypeScript directly with `node` — like the tracer's `rows.ts` or this repo's `lib/build-roles/src/cli.ts` — needs Node.js 22.6 or later (23.6 or later without a flag).
@@ -19,7 +19,7 @@ It does the job of typing "usual process; subagents, don't commit, then we'll cy
 
 ## Install
 
-Clone the repo somewhere it will stay, because every link the install makes points into the clone:
+Clone the repo somewhere it will stay (hooks and OpenCode's `instructions` entry point into it):
 
 ```bash
 git clone https://github.com/maxanstey-meridian/workflow-skills ~/src/workflow-skills
@@ -31,7 +31,7 @@ Then, for each agent you use, run the install with its name:
 sh ~/src/workflow-skills/install.sh <agent>
 ```
 
-It links the workflow skills (`brief`, `consider`, `ask-consider`, `ask-go`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, into the places that agent reads, so `git pull` updates them. Your own personal rules keep loading beside the shared ones. Anything left for you to do prints under "To finish", followed by how to check the install.
+It copies the workflow skills (`brief`, `consider`, `ask-consider`, `ask-go`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, as real files into the places that agent reads. Your own personal rules keep loading beside the shared ones. To update after pulling changes, run `git pull && sh install.sh <agent>` (pass `--force` to overwrite locally modified copies). Anything left for you to do prints under "To finish", followed by how to check the install.
 
 [`INSTALL.md`](INSTALL.md) has the rest: what the install will and won't touch, a section for each agent (where its skills and rules go, how to call a skill, and how to check the install), what to put in each repo, and how to update or uninstall.
 
