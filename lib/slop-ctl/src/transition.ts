@@ -135,11 +135,38 @@ const parseReport = <T>(
   return { ok: true, report: parsed.data };
 };
 
+const stringArraysEqual = (
+  a: ReadonlyArray<string> | undefined,
+  b: ReadonlyArray<string> | undefined,
+): boolean => {
+  if (a === undefined && b === undefined) {
+    return true;
+  }
+  if (a === undefined || b === undefined || a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const areasNeedEnrichment = (
-  input: { root?: string; head?: string; areas: ReadonlyArray<{ lines?: number }> },
+  input: {
+    root?: string;
+    head?: string;
+    targets?: ReadonlyArray<string>;
+    areas: ReadonlyArray<{ lines?: number }>;
+  },
   enriched: AreasFile,
 ): boolean => {
-  if (input.root !== enriched.root || input.head !== enriched.head) {
+  if (
+    input.root !== enriched.root ||
+    input.head !== enriched.head ||
+    !stringArraysEqual(input.targets, enriched.targets)
+  ) {
     return true;
   }
   for (let i = 0; i < enriched.areas.length; i += 1) {
@@ -244,6 +271,7 @@ export const advanceSlop = (state: SlopState, snapshot: SlopSnapshot): SlopTrans
       areasFile = {
         root: state.root,
         head: state.head,
+        ...(state.targets !== undefined ? { targets: state.targets } : {}),
         areas: [
           {
             name: "all",
@@ -338,6 +366,7 @@ export const advanceSlop = (state: SlopState, snapshot: SlopSnapshot): SlopTrans
     areasFile = {
       root: state.root,
       head: state.head,
+      ...(state.targets !== undefined ? { targets: state.targets } : {}),
       areas: validatedAreas.areas,
     };
     if (!workingState.areasSplit || areasNeedEnrichment(parsedAreas.data, areasFile)) {

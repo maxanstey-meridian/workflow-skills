@@ -318,7 +318,7 @@ Then **`alsoNoticed`**: bugs the writer tripped over (`{ where, what, tag? }`), 
 Your brief gave you a hunt folder, your area's name (`Yours:`), and a report path (`<hunt folder>/report-<area>.yaml`). `<skill>` is the folder above the `references/` folder this file lives in. You read one area of the repository in full, find the weight it hasn't earned, and argue each finding as "How to read" above says. You change nothing but your report.
 
 1. Read "How to read", "Slop and its signs", "The hunters' report", and "The house shape and the capability map" above, the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read, in the hunt folder:
-   - `areas.yaml`: its `root:` field is the repository, and your files are the `files:` list of the entry in `areas:` whose `name:` matches your `Yours:` line;
+   - `areas.yaml`: its `root:` field is the repository, and your files are the `files:` list of the entry in `areas:` whose `name:` matches your `Yours:` line. When `areas.yaml` has a `targets:` list, this is a scoped hunt: report findings only for files in your area (ignore mechanical leads pointing outside `scope.txt`), but still search the whole `<root>` for callers before flagging code as dead or single-caller;
    - `sizes.txt`, and every `leads-*.txt` (the output of the mechanical finders: leads, never findings; a file that says `skipped:` names a finder that couldn't run);
    - `report-design.yaml`, if it exists. Its findings that touch your area you confirm, price more exactly, or contradict with what you read, rather than report again.
 

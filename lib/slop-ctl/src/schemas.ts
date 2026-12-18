@@ -33,6 +33,7 @@ export type Area = z.infer<typeof AreaSchema>;
 export const AreasFileSchema = z.strictObject({
   root: NonEmptyStringSchema,
   head: NonEmptyStringSchema,
+  targets: z.array(NonEmptyStringSchema).min(1).optional(),
   areas: z.array(AreaSchema).min(1),
 });
 export type AreasFile = z.infer<typeof AreasFileSchema>;
@@ -47,6 +48,7 @@ export type AreaInput = z.infer<typeof AreaInputSchema>;
 export const AreasInputSchema = z.strictObject({
   root: NonEmptyStringSchema.optional(),
   head: NonEmptyStringSchema.optional(),
+  targets: z.array(NonEmptyStringSchema).min(1).optional(),
   areas: z.array(AreaInputSchema).min(1),
 });
 export type AreasInput = z.infer<typeof AreasInputSchema>;
@@ -296,6 +298,7 @@ export type SlopAuditSkippedFinder = z.infer<typeof SlopAuditSkippedFinderSchema
 export const SlopAuditHuntedSchema = z.strictObject({
   repo: NonEmptyStringSchema,
   head: NonEmptyStringSchema,
+  targets: z.array(NonEmptyStringSchema).min(1).optional(),
   notReadInFull: z.array(NonEmptyStringSchema).default([]),
   leftOut: z.array(NonEmptyStringSchema).default([]),
   findersRun: z.array(NonEmptyStringSchema).default([]),
@@ -334,6 +337,7 @@ export const SlopStateSchema = z.strictObject({
   skillDir: NonEmptyStringSchema,
   runDir: NonEmptyStringSchema,
   head: NonEmptyStringSchema,
+  targets: z.array(NonEmptyStringSchema).min(1).optional(),
   scopeReviewed: z.boolean(),
   areasSplit: z.boolean(),
   retries: z.record(z.string(), z.number().int().min(0)),

@@ -92,6 +92,7 @@ const InitOutputSchema = z.strictObject({
   run: z.string().min(1),
   root: z.string().min(1),
   head: z.string().min(1),
+  targets: z.array(z.string().min(1)).min(1).optional(),
   totalFiles: z.number().int().min(1),
   totalLines: z.number().int().min(0),
   topBiggest: z.array(z.strictObject({ path: z.string(), lines: z.number().int().min(0) })),
@@ -1003,5 +1004,68 @@ describe("slop-ctl e2e: plans ignore, mechanical finders, error exits, and run d
     assert.equal(fs.existsSync(first), true);
     assert.equal(fs.existsSync(second), true);
     assert.equal(fs.existsSync(third), true);
+  });
+
+  it("scopes init to one or more target paths, persists targets, and rejects missing or escaping paths", () => {
+    const repo = makeTempGitRepo("scoped-targets");
+    writeLines(repo, "src/billing/invoice.ts", 12);
+    writeFile(repo, "src/billing/CMakeLists.txt", "cmake_minimum_required(VERSION 3.20)\n");
+    writeLines(repo, "src/shared/money.ts", 8);
+    writeLines(repo, "src/shared/other.ts", 6);
+    writeLines(repo, "src/orders/order.ts", 20);
+    writeFile(repo, "src/orders/CMakeLists.txt", "cmake_minimum_required(VERSION 3.20)\n");
+    git(["add", "."], repo);
+    git(["commit", "-q", "-m", "chore: seed modules"], repo);
+
+    // 1. Multi-path target (directory + single file)
+    const scopedRes = runSlopCtl(
+      ["init", "--skip-finders", "src/billing/", "src/shared/money.ts"],
+      repo,
+    );
+    assert.equal(scopedRes.status, 0, scopedRes.stderr);
+    const scopedOut = InitOutputSchema.parse(YAML.parse(scopedRes.stdout));
+    assert.deepEqual(scopedOut.targets, ["src/billing", "src/shared/money.ts"]);
+    assert.equal(scopedOut.totalFiles, 3);
+
+    const scopeFiles = fs
+      .readFileSync(path.join(scopedOut.run, "scope.txt"), "utf8")
+      .trim()
+      .split("\n");
+    assert.deepEqual(scopeFiles, [
+      "src/billing/CMakeLists.txt",
+      "src/billing/invoice.ts",
+      "src/shared/money.ts",
+    ]);
+
+    const state = SlopStateSchema.parse(
+      JSON.parse(fs.readFileSync(path.join(scopedOut.run, "state.json"), "utf8")),
+    );
+    assert.deepEqual(state.targets, ["src/billing", "src/shared/money.ts"]);
+
+    const nextRes = runSlopCtl(["next", scopedOut.run], repo);
+    assert.equal(nextRes.status, 0, nextRes.stderr);
+    const areas = AreasFileSchema.parse(
+      YAML.parse(fs.readFileSync(path.join(scopedOut.run, "areas.yaml"), "utf8")),
+    );
+    assert.deepEqual(areas.targets, ["src/billing", "src/shared/money.ts"]);
+
+    // 2. Repo root "." behaves as full-repo hunt (no targets)
+    const dotRes = runSlopCtl(["init", "--skip-finders", "."], repo);
+    assert.equal(dotRes.status, 0, dotRes.stderr);
+    const dotOut = InitOutputSchema.parse(YAML.parse(dotRes.stdout));
+    assert.equal(dotOut.targets, undefined);
+    assert.equal(dotOut.totalFiles, 6);
+
+    // 3. Missing path exits 2
+    const missingRes = runSlopCtl(["init", "--skip-finders", "src/does-not-exist"], repo);
+    assert.equal(missingRes.status, 2);
+    assert.match(missingRes.stderr, /does not exist/i);
+
+    // 4. Escaping path outside repo exits 2
+    const outsideDir = fs.mkdtempSync(path.join(os.tmpdir(), "slop-ctl-outside-"));
+    tmpDirs.push(outsideDir);
+    const escapeRes = runSlopCtl(["init", "--skip-finders", outsideDir], repo);
+    assert.equal(escapeRes.status, 2);
+    assert.match(escapeRes.stderr, /outside repository root/i);
   });
 });

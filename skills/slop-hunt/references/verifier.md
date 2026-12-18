@@ -217,7 +217,7 @@ Then **`alsoNoticed`**: bugs the writer tripped over (`{ where, what, tag? }`), 
 
 Your brief gave you a hunt folder, the file name of one report in it (`Yours:`, such as `report-api.yaml` or `report-design.yaml`), and a report path (`<hunt folder>/verify-<x>.yaml`). `<skill>` is the folder above the `references/` folder this file lives in. A hunter's report is claims, however sure it sounds. Before a finding reaches the user, you check each one: its proof, its cited commit, and its replacement at the repo's versions. You read the files the findings cite, not the whole area. You change nothing but your report.
 
-1. Read "Slop and its signs" and "The hunters' report" above, the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read `areas.yaml` in the hunt folder (its `root:` field is the repository) and the report named on your `Yours:` line, in full.
+1. Read "Slop and its signs" and "The hunters' report" above, the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read `areas.yaml` in the hunt folder (its `root:` field is the repository; when it has a `targets:` list, this is a scoped hunt, so still check callers across the whole `<root>` when verifying dead-code or single-caller claims) and the report named on your `Yours:` line, in full.
 
 2. For every finding in the report (`#N` or `D<n>`), read the files it cites and run the proof, history, and replacement checks below.
 

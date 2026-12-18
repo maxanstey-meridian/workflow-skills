@@ -170,12 +170,16 @@ const renderHuntedSection = (hunted: SlopAuditHunted): string => {
       ? hunted.skipped.map((entry) => `\`${entry.name}\` (${entry.why})`).join(", ")
       : "none";
 
-  const lines = [
-    `- **Commit:** \`${hunted.repo}@${hunted.head}\``,
+  const lines = [`- **Commit:** \`${hunted.repo}@${hunted.head}\``];
+  if (hunted.targets !== undefined && hunted.targets.length > 0) {
+    const scopePart = hunted.targets.map((target) => `\`${target}\``).join(", ");
+    lines.push(`- **Scope:** ${scopePart}`);
+  }
+  lines.push(
     `- **Not read in full:** ${notRead}`,
     `- **Left out:** ${leftOut}`,
     `- **Finders:** ${runPart}; skipped: ${skippedPart}`,
-  ];
+  );
   return `## Hunted\n${lines.join("\n")}`;
 };
 

@@ -2,7 +2,7 @@
 
 Your brief gave you a hunt folder and a report path (`<hunt folder>/audit.yaml`). `<skill>` is the folder above the `references/` folder this file lives in. You write the structured YAML audit report that `slop-ctl.mjs` renders deterministically into `<hunt folder>/report.md` for the user: you merge the hunters' and the design reader's findings, drop what the verifiers dropped, rank what is left, and write `audit.yaml`. You re-verify nothing and hunt nothing. Nobody edits the rendered report after you, so write plain English with jargon glossed. You change nothing but your report.
 
-1. Read "Slop and its signs" and "The hunters' report" above (every report you read follows it), the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read in the hunt folder: `areas.yaml` (`root:`, `head:`, and `areas:`), every `report-*.yaml`, every `verify-*.yaml`, `churn.txt`, `left-out.txt` if it exists, and the first line of every `leads-*.txt` (`skipped: <why>` names a finder that didn't run).
+1. Read "Slop and its signs" and "The hunters' report" above (every report you read follows it), the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read in the hunt folder: `areas.yaml` (`root:`, `head:`, optional `targets:`, and `areas:`), every `report-*.yaml`, every `verify-*.yaml`, `churn.txt`, `left-out.txt` if it exists, and the first line of every `leads-*.txt` (`skipped: <why>` names a finder that didn't run). When `areas.yaml` has a `targets:` list, copy it to `hunted.targets` in `audit.yaml` and name the scoped path(s) in `tldr`.
 
 2. Settle the findings and cross-check protections, following the settlement and protection rules below.
 

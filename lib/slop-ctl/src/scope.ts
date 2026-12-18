@@ -113,9 +113,69 @@ export const ensurePlansIgnored = (
   }
 };
 
+const isUnderTarget = (filePath: string, target: string): boolean =>
+  filePath === target || filePath.startsWith(`${target}/`);
+
+export const resolveTargetPaths = (
+  root: string,
+  cwd: string,
+  rawTargets: ReadonlyArray<string>,
+): { ok: true; targets: string[] } | { ok: false; error: string } => {
+  if (rawTargets.length === 0) {
+    return { ok: true, targets: [] };
+  }
+
+  let realRoot: string;
+  try {
+    realRoot = fs.realpathSync(root);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: `Failed to resolve repository root ${root}: ${message}` };
+  }
+
+  const resolved: string[] = [];
+  for (const raw of rawTargets) {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0) {
+      return { ok: false, error: "Target path must not be blank." };
+    }
+
+    const candidate = path.resolve(cwd, trimmed);
+    if (!fs.existsSync(candidate)) {
+      return { ok: false, error: `Target path does not exist: ${raw}` };
+    }
+
+    let realCandidate: string;
+    try {
+      realCandidate = fs.realpathSync(candidate);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { ok: false, error: `Failed to resolve target path ${raw}: ${message}` };
+    }
+
+    const rel = path.relative(realRoot, realCandidate);
+    if (rel === "..") {
+      return { ok: false, error: `Target path is outside repository root: ${raw}` };
+    }
+    if (rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+      return { ok: false, error: `Target path is outside repository root: ${raw}` };
+    }
+
+    if (rel.length === 0 || rel === ".") {
+      return { ok: true, targets: [] };
+    }
+
+    resolved.push(rel.split(path.sep).join("/"));
+  }
+
+  return { ok: true, targets: sortCodePoint(resolved) };
+};
+
 export const collectScopedFiles = (
   root: string,
+  targets: ReadonlyArray<string> = [],
 ): { ok: true; files: string[] } | { ok: false; error: string } => {
+  const pathspecs = targets.length > 0 ? [...targets] : ["."];
   const allRes = runGit(
     [
       "-C",
@@ -129,7 +189,7 @@ export const collectScopedFiles = (
       "-e",
       "",
       "--",
-      ".",
+      ...pathspecs,
     ],
     { cwd: root, allowExitOne: true },
   );
@@ -163,7 +223,9 @@ export const collectScopedFiles = (
     (filePath) => !EXCLUDED_DIRS_RE.test(filePath) && !EXCLUDED_FILES_RE.test(filePath),
   );
   const matchedTxtBuild = splitLines(txtBuildRes.stdout).filter(
-    (filePath) => !EXCLUDED_DIRS_RE.test(filePath),
+    (filePath) =>
+      !EXCLUDED_DIRS_RE.test(filePath) &&
+      (targets.length === 0 || targets.some((target) => isUnderTarget(filePath, target))),
   );
 
   return {
@@ -227,10 +289,15 @@ export const computeSizes = (root: string, scopeFiles: ReadonlyArray<string>): C
   };
 };
 
-export const computeChurn = (root: string, scopeFiles: ReadonlyArray<string>): string => {
+export const computeChurn = (
+  root: string,
+  scopeFiles: ReadonlyArray<string>,
+  targets: ReadonlyArray<string> = [],
+): string => {
   if (scopeFiles.length === 0) {
     return "";
   }
+  const pathspecs = targets.length > 0 ? [...targets] : ["."];
   const logRes = runGit(
     [
       "-C",
@@ -243,7 +310,7 @@ export const computeChurn = (root: string, scopeFiles: ReadonlyArray<string>): s
       "--format=",
       "--name-only",
       "--",
-      ".",
+      ...pathspecs,
     ],
     { cwd: root },
   );
@@ -330,6 +397,7 @@ export type MechanicalFinderOptions = {
   lintCmd?: string;
   skipFinders?: boolean;
   deferJscpd?: boolean;
+  targets?: ReadonlyArray<string>;
 };
 
 export const runJscpd = (root: string, runDir: string, scopeFiles: ReadonlyArray<string>): void => {
@@ -409,6 +477,8 @@ export const runMechanicalFinders = (
     } else {
       const formatLines: string[] = [];
       let dotnetUnavailable: string | undefined;
+      const formatInclude =
+        opts.targets !== undefined && opts.targets.length > 0 ? [...opts.targets] : ["."];
       for (const solution of dotnet.solutions) {
         const res = spawnSync(
           "dotnet",
@@ -425,7 +495,7 @@ export const runMechanicalFinders = (
             "IDE0052",
             "IDE0060",
             "--include",
-            ".",
+            ...formatInclude,
           ],
           {
             cwd: root,

@@ -291,4 +291,36 @@ describe("renderSlopAudit", () => {
       /- \*\*#28\*\* \(src\/f28\.ts:1\) — Finding 28 Replace with: delete\. Removes: 28 lines\. \(proven; risk low; raised by the verifier\)/,
     );
   });
+
+  it("renders Scope line under Hunted when targets are present and omits it for full-repo hunts", () => {
+    const base = {
+      tldr: "Scoped hunt.",
+      needsFromYou: [{ item: "None." }],
+      weightMap: [
+        {
+          capability: "Billing",
+          lines: 400,
+          sharePct: 100,
+          status: "earned" as const,
+          earnedWhy: "Core billing logic",
+        },
+      ],
+    };
+
+    const fullRepo = renderSlopAudit(
+      SlopAuditSchema.parse({
+        ...base,
+        hunted: { repo: "app", head: "abc1234" },
+      }),
+    );
+    assert.doesNotMatch(fullRepo, /- \*\*Scope:\*\*/);
+
+    const scoped = renderSlopAudit(
+      SlopAuditSchema.parse({
+        ...base,
+        hunted: { repo: "app", head: "abc1234", targets: ["src/billing", "src/shared/money.ts"] },
+      }),
+    );
+    assert.match(scoped, /- \*\*Scope:\*\* `src\/billing`, `src\/shared\/money\.ts`/);
+  });
 });

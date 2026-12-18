@@ -37,6 +37,7 @@ import {
   getHeadShortSha,
   resolveMainDir,
   resolveRepoRoot,
+  resolveTargetPaths,
   runJscpd,
   runMechanicalFinders,
 } from "./scope.ts";
@@ -77,7 +78,10 @@ const printStrings = (lines: ReadonlyArray<string>): void => {
 
 const normalizeRelPath = (rawPath: string): string => rawPath.replace(/^(?:\.\/)+/, "");
 
-const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean }): number => {
+const cmdInit = (
+  pathsArg: string[],
+  opts: { skill?: string; lintCmd?: string; skipFinders?: boolean },
+): number => {
   const cwd = process.cwd();
   const rootRes = resolveRepoRoot(cwd);
   if (!rootRes.ok) {
@@ -106,7 +110,14 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
     return 2;
   }
 
-  const scopeRes = collectScopedFiles(root);
+  const targetRes = resolveTargetPaths(root, cwd, pathsArg);
+  if (!targetRes.ok) {
+    console.error(targetRes.error);
+    return 2;
+  }
+  const targets = targetRes.targets;
+
+  const scopeRes = collectScopedFiles(root, targets);
   if (!scopeRes.ok) {
     console.error(scopeRes.error);
     return 2;
@@ -116,7 +127,10 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
   if (scopeFiles.length === 0) {
     const stopAction: SlopAction = {
       action: "stop",
-      reason: "No scannable files found in repository.",
+      reason:
+        targets.length > 0
+          ? `No scannable files found in target scope: ${targets.join(", ")}.`
+          : "No scannable files found in repository.",
     };
     printYaml(stopAction);
     return 0;
@@ -125,7 +139,7 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
   const skillDir = opts.skill !== undefined ? path.resolve(opts.skill) : DEFAULT_SKILL_DIR;
   const runDir = createRunDir(mainDir);
   const sizes = computeSizes(root, scopeFiles);
-  const churn = computeChurn(root, scopeFiles);
+  const churn = computeChurn(root, scopeFiles, targets);
 
   writeListFile(path.join(runDir, SCOPE_FILE_NAME), scopeFiles);
   writeTextAtomic(path.join(runDir, SIZES_FILE_NAME), sizes.sizesText);
@@ -135,6 +149,7 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
     lintCmd: opts.lintCmd,
     skipFinders: opts.skipFinders,
     deferJscpd: sizes.oversized.length > 0,
+    targets,
   });
 
   const initialState: SlopState = {
@@ -143,6 +158,7 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
     skillDir,
     runDir,
     head,
+    ...(targets.length > 0 ? { targets } : {}),
     scopeReviewed: false,
     areasSplit: false,
     retries: {},
@@ -154,6 +170,7 @@ const cmdInit = (opts: { skill?: string; lintCmd?: string; skipFinders?: boolean
     run: runDir,
     root,
     head,
+    ...(targets.length > 0 ? { targets } : {}),
     totalFiles: scopeFiles.length,
     totalLines: sizes.totalLines,
     topBiggest: sizes.topBiggest,
@@ -202,7 +219,7 @@ const cmdExclude = (runDirArg: string, pathsArg: string[], opts: { done?: boolea
   }
 
   const sizes = computeSizes(state.root, nextScope);
-  const churn = computeChurn(state.root, nextScope);
+  const churn = computeChurn(state.root, nextScope, state.targets ?? []);
 
   writeListFile(scopePath, nextScope);
   if (nextLeftOut.length > 0) {
@@ -473,12 +490,18 @@ program
 
 program
   .command("init")
-  .description("Collect repository scope, sizes, churn, mechanical leads, and initialise a run")
+  .description(
+    "Collect repository or target-path scope, sizes, churn, mechanical leads, and initialise a run",
+  )
+  .argument(
+    "[paths...]",
+    "Optional directory or file paths inside the repository to scope the hunt",
+  )
   .option("--skill <dir>", "Path to skills/slop-hunt directory")
   .option("--lint-cmd <cmd>", "Optional repository lint command to run for leads-lint.txt")
   .option("--skip-finders", "Skip external mechanical finders and write skipped markers")
-  .action((opts: { skill?: string; lintCmd?: string; skipFinders?: boolean }) => {
-    process.exitCode = cmdInit(opts);
+  .action((paths: string[], opts: { skill?: string; lintCmd?: string; skipFinders?: boolean }) => {
+    process.exitCode = cmdInit(paths, opts);
   });
 
 program

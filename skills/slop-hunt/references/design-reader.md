@@ -316,7 +316,7 @@ Then **`alsoNoticed`**: bugs the writer tripped over (`{ where, what, tag? }`), 
 
 Your brief gave you a hunt folder and a report path (`<hunt folder>/report-design.yaml`). `<skill>` is the folder above the `references/` folder this file lives in. You weigh the whole repository's capabilities before any area is hunted, and you leave the hunters leads. They read every file of their areas later; you read the entry points, the composition root, and as much of each capability as you need to judge it. You change nothing but your report.
 
-1. Read "How to read", "Slop and its signs" (signs 1, 4, 11, 12, and 13 above all), "The hunters' report", and "The house shape and the capability map" above, the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read, in the hunt folder, `areas.yaml` (its `root:` field is the repository), `sizes.txt`, and `churn.txt` (the 40 files that changed most in the last 12 months: heavy code that also churns costs most).
+1. Read "How to read", "Slop and its signs" (signs 1, 4, 11, 12, and 13 above all), "The hunters' report", and "The house shape and the capability map" above, the house Laws and rules (see Rules, at the top of this file), and the repo's instructions. Then read, in the hunt folder, `areas.yaml` (its `root:` field is the repository, and an optional `targets:` list means this is a scoped hunt of those paths — weigh only capabilities inside `targets:`, while still reading the repo's composition root and entry points for wiring context), `sizes.txt`, and `churn.txt` (the 40 files that changed most in the last 12 months: heavy code that also churns costs most).
 
 2. Learn the house shape, as "The house shape and the capability map" above describes.
 

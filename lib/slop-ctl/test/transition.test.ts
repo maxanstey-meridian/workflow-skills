@@ -897,4 +897,42 @@ describe("advanceSlop", () => {
     });
     assert.deepEqual(idempotent.effects, {});
   });
+
+  it("propagates state.targets into auto-created and split-enriched areas.yaml", () => {
+    const scopeFiles = ["src/billing/a.ts", "src/billing/b.ts"];
+    const sizesByFile = new Map([
+      ["src/billing/a.ts", 200],
+      ["src/billing/b.ts", 300],
+    ]);
+
+    const autoSingle = advanceSlop(makeState({ targets: ["src/billing"] }), {
+      scopeFiles,
+      sizesByFile,
+      areasYaml: { exists: false },
+      reports: new Map(),
+    });
+    assertValidResult(autoSingle.nextState, autoSingle.action);
+    assert.deepEqual(autoSingle.effects.writeAreas?.targets, ["src/billing"]);
+
+    const largeSizes = new Map([
+      ["src/billing/a.ts", 5000],
+      ["src/billing/b.ts", 5000],
+    ]);
+    const splitEnriched = advanceSlop(
+      makeState({ targets: ["src/billing"], scopeReviewed: true }),
+      {
+        scopeFiles,
+        sizesByFile: largeSizes,
+        areasYaml: okEntry({
+          areas: [
+            { name: "billing-a", files: ["src/billing/a.ts"] },
+            { name: "billing-b", files: ["src/billing/b.ts"] },
+          ],
+        }),
+        reports: new Map(),
+      },
+    );
+    assertValidResult(splitEnriched.nextState, splitEnriched.action);
+    assert.deepEqual(splitEnriched.effects.writeAreas?.targets, ["src/billing"]);
+  });
 });
