@@ -16,6 +16,7 @@ invariants/define-idempotency-key-meaning-in-the-application.md
 invariants/never-stretch-a-transaction-across-an-http-call.md
 invariants/use-an-outbox-only-for-atomic-state-plus-message.md
 invariants/use-a-durable-queue-only-to-assign-serial-ownership.md
+invariants/assign-one-serial-writer-per-external-subject.md
 invariants/never-blindly-retry-a-non-idempotent-operation.md
 invariants/give-a-guarded-lifecycle-one-pure-decider.md
 invariants/use-a-smaller-tool-when-no-decider-fits.md
