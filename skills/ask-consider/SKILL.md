@@ -40,10 +40,10 @@ Read `<skill>/../meridian/references/rules/core/laws.md` (plus `core/backend-law
    - Verify every cited file, symbol, execution path, and counterexample against the actual code on disk.
    - If factually wrong, already prevented by an existing boundary or constraint, or unreachable in real execution, mark it **Drop (false premise)** with the code evidence.
 2. **Earned-cost gate — even if real in code, is fixing it worth the cost?**
-   - Every candidate `[Take]` must pass three explicit pushback checks:
-     1. **Causation & scope:** Did this change introduce it, or does it block this slice's stated goal? If not, **Defer** — pre-existing gaps outside this slice's goal belong in separate work, not widened into this change.
-     2. **Real-world reachability:** Would an ordinary caller or consumer on the supported surface (including any supported host for a public library) realistically hit this, or is it a synthetic/adversarial input combination? If synthetic, **Drop** or **Defer** even when a 1-line reproducer crashes on disk.
-     3. **Machinery-to-value ratio:** Does fixing it add non-trivial machinery, parallel code paths, hot-path lock contention, cross-module plumbing, or heavy abstraction that will invite another round of edge-case fixes? If yes, **Simplify** to a smaller local fix at the owning boundary (never by refusing valid ordinary input — `make-valid-input-work-never-refuse-it.md`), or **Defer**/**Drop** if the input is synthetic or out of scope.
+   - Every candidate `[Take]` or `[Defer]` must pass three explicit pushback checks:
+     1. **Causation & scope:** Did this change introduce it, or does it block this slice's stated goal? If not, **Defer** (only if it also passes real-world reachability below — otherwise **Drop**) — pre-existing gaps outside this slice's goal belong in separate work, not widened into this change.
+     2. **Real-world reachability:** Before recommending **Take** or **Defer**, ask: *"Would a user or ordinary caller on the supported surface (including any supported host for a public library) realistically hit this in real use — under normal production load, retries, and restarts?"* If the answer is no — it requires a contrived timing coincidence, a vanishingly narrow concurrency window, or a synthetic/adversarial input combination — **Drop** it outright (do not **Defer** it into future work), even when a 1-line reproducer crashes on disk.
+     3. **Machinery-to-value ratio:** Does fixing it add non-trivial machinery, parallel code paths, hot-path lock contention, cross-module plumbing, or heavy abstraction that will invite another round of edge-case fixes? If yes, **Simplify** to a smaller local fix at the owning boundary (never by refusing valid ordinary input — `make-valid-input-work-never-refuse-it.md`), or **Defer**/**Drop** if the scenario is synthetic, vanishingly rare, or out of scope.
    - **Law floor:** A genuine Meridian Law violation, silent data corruption, or bug **introduced by this change** or **hit by ordinary real-world inputs of this slice's goal** is never dropped as unearned. Contrived or synthetic input combinatorics (even with a real crashing reproducer), pre-existing gaps outside this slice's goal, speculative hardening, vanishingly rare races, and cross-module ceremony are first-class **Defer** / **Drop** outcomes.
 
 ## 3. Report recommendations to the user
@@ -52,8 +52,8 @@ Present every item from the peer as a numbered, self-contained decision in the h
 
 - **Take** — factually real, within causation/scope, reachable on ordinary inputs, and earned (recommending the simplest fix, not blindly copying the peer's mechanism).
 - **Simplify** — real problem, peer's fix is over-engineered (recommending the smaller local fix at the owning boundary).
-- **Defer** — real, but pre-existing or belongs in another slice or module.
-- **Drop** — false premise, unreachable, synthetic/adversarial combinatorics, or **real in code but unearned** (explicitly naming the cost: machinery, lock contention, ceremony, cross-module coupling, or vanishingly rare race).
+- **Defer** — real and realistically reachable by users, but pre-existing or belongs in another slice or module.
+- **Drop** — false premise, unreachable, synthetic/adversarial combinatorics, vanishingly rare timing/concurrency coincidence users won't realistically hit in real use, or **real in code but unearned** (explicitly naming the cost: machinery, lock contention, ceremony, or cross-module coupling).
 
 Recommending `A (Rec): Drop as unearned because …` or `A (Rec): Defer (out of scope) because …` is a first-class, expected outcome whenever a fix does not earn its cost.
 
