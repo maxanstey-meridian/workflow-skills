@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs this repo's skills and shared rules (AGENTS.md) as real file copies into each agent's folder.
 # Usage: sh install.sh [--force] <agent>   claude-code, codex, cursor, copilot, opencode, gemini, antigravity, or dsh
+#        sh install.sh [--force] update    refreshes every agent folder that already holds a workflow-skills install
 #        sh install.sh uninstall           removes every unmodified copy and legacy link from this repo
 # Ownership is verified statelessly against the working tree and git history; user-owned or locally modified files are skipped unless --force is passed.
 
@@ -12,6 +13,7 @@ fi
 
 usage() {
   echo "usage: sh install.sh [--force] <agent>   (claude-code, codex, cursor, copilot, opencode, gemini, antigravity, or dsh)"
+  echo "       sh install.sh [--force] update"
   echo "       sh install.sh uninstall"
   exit 2
 }
@@ -462,7 +464,78 @@ home_real=$(CDPATH= cd -P -- "$HOME" 2>/dev/null && pwd) || home_real=$HOME
 repo_from_home=$(printf '%s' "$repo" | sed "s|^$HOME/|~/|")
 hook=$repo/hooks/after-compaction.sh
 
+dir_has_known_skill() { # <dir>
+  [ -d "$1" ] || return 1
+  for dh_entry in "$1"/*; do
+    [ -e "$dh_entry" ] || [ -L "$dh_entry" ] || continue
+    dh_name=$(basename -- "$dh_entry")
+    if is_repo_symlink "$dh_entry" || is_known_skill_dir "$dh_name" "$dh_entry"; then
+      return 0
+    fi
+    if [ "$force" -eq 1 ] && [ -d "$repo/skills/$dh_name" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 case $1 in
+  update)
+    [ $# -eq 1 ] || usage
+    updated_any=0
+    if dir_has_known_skill "$HOME/.claude/skills"; then
+      install_skills "$HOME/.claude/skills" "$HOME/.cursor/skills" "$HOME/.agents/skills" "$HOME/.codex/skills" "$HOME/.grok/skills" \
+        "$opencode_home/skills" "$opencode_home/skill"
+      updated_any=1
+    fi
+    if dir_has_known_skill "$HOME/.agents/skills"; then
+      install_agents_skills
+      updated_any=1
+    fi
+    if dir_has_known_skill "$copilot_home/skills"; then
+      if [ -n "${COPILOT_HOME:-}" ]; then
+        install_skills "$copilot_home/skills"
+      else
+        install_skills "$copilot_home/skills" "$HOME/.agents/skills"
+      fi
+      updated_any=1
+    fi
+    if dir_has_known_skill "$HOME/.gemini/antigravity-cli/skills"; then
+      install_skills "$HOME/.gemini/antigravity-cli/skills"
+      updated_any=1
+    fi
+    if dir_has_known_skill "$HOME/.gemini/config/skills"; then
+      install_skills "$HOME/.gemini/config/skills"
+      updated_any=1
+    fi
+    if dir_has_known_skill "$HOME/.dsh/skills"; then
+      install_skills "$HOME/.dsh/skills"
+      updated_any=1
+    fi
+    for target in "$codex_home/AGENTS.md" "$HOME/.gemini/AGENTS.md"; do
+      if is_known_rules_file "$target"; then
+        install_rules_copy "$target"
+        updated_any=1
+      fi
+    done
+    for dir in "$HOME/.claude/rules" "$HOME/.cursor/rules" "$copilot_home/instructions" "$HOME/.gemini/antigravity-cli/rules"; do
+      [ -d "$dir" ] || continue
+      upd_list=$(mktemp) || { failed=1; continue; }
+      find "$dir/" -mindepth 1 \( -type f -o -type l \) > "$upd_list"
+      while IFS= read -r entry; do
+        entry=${entry#"$dir/"}
+        entry=${entry#/}
+        if is_known_rules_file "$dir/$entry"; then
+          install_rules_copy "$dir/$entry"
+          updated_any=1
+        fi
+      done < "$upd_list"
+      rm -f -- "$upd_list"
+    done
+    if [ "$updated_any" -eq 0 ]; then
+      echo "nothing to update: no existing workflow-skills installs found; run sh install.sh <agent> first"
+    fi
+    ;;
   uninstall)
     [ "$force" -eq 0 ] && [ $# -eq 1 ] || usage
     for dir in "$HOME/.claude/skills" "$HOME/.agents/skills" "$codex_home/skills" "$HOME/.cursor/skills" \

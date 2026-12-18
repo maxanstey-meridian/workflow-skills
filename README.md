@@ -31,7 +31,7 @@ Then, for each agent you use, run the install with its name:
 sh ~/src/workflow-skills/install.sh <agent>
 ```
 
-It copies the workflow skills (`brief`, `consider`, `ask-consider`, `ask-go`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, as real files into the places that agent reads. Your own personal rules keep loading beside the shared ones. To update after pulling changes, run `git pull && sh install.sh <agent>` (pass `--force` to overwrite locally modified copies). Anything left for you to do prints under "To finish", followed by how to check the install.
+It copies the workflow skills (`brief`, `consider`, `ask-consider`, `ask-go`, `spec`, `go`, `cycle`, `waypoint`, `slop-hunt`, `readme`, `oracle`, and `meridian`) and the shared rules, `AGENTS.md`, as real files into the places that agent reads. Your own personal rules keep loading beside the shared ones. To update after pulling changes, run `git pull && sh install.sh update` to refresh every installed agent (or `sh install.sh <agent>` for one; pass `--force` to overwrite locally modified copies). Anything left for you to do prints under "To finish", followed by how to check the install.
 
 [`INSTALL.md`](INSTALL.md) has the rest: what the install will and won't touch, a section for each agent (where its skills and rules go, how to call a skill, and how to check the install), what to put in each repo, and how to update or uninstall.
 

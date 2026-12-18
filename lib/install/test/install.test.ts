@@ -466,6 +466,57 @@ describe("install.sh copy-based installation", () => {
     assert.equal(fs.readFileSync(path.join(fx.home, ".gemini/AGENTS.md"), "utf8"), "# Rules v1\n");
   });
 
+  it("refreshes only already-installed agent folders on update and respects --force", () => {
+    const fx = createFixture("update-cmd");
+
+    // Before any install, update reports nothing to update and leaves unused folders absent.
+    const emptyUpdate = fx.runInstall(["update"]);
+    assert.equal(emptyUpdate.status, 0, emptyUpdate.stdout + emptyUpdate.stderr);
+    assert.match(emptyUpdate.stdout, /nothing to update/);
+    assert.equal(fs.existsSync(path.join(fx.home, ".claude/skills")), false);
+
+    // Install antigravity and dsh only (leaving claude-code and ~/.agents/skills uninstalled).
+    assert.equal(fx.runInstall(["antigravity"]).status, 0);
+    assert.equal(fx.runInstall(["dsh"]).status, 0);
+
+    // Commit v2 of alpha and AGENTS.md.
+    writeFile(path.join(fx.repo, "skills/alpha/SKILL.md"), "# Alpha v2\n");
+    writeFile(path.join(fx.repo, "AGENTS.md"), "# Rules v2\n");
+    runGit(fx.repo, ["add", "skills/alpha/SKILL.md", "AGENTS.md"]);
+    runGit(fx.repo, ["commit", "-m", "v2"]);
+
+    // Locally modify dsh's alpha copy to verify update protects modified files without --force.
+    const dshAlpha = path.join(fx.home, ".dsh/skills/alpha/SKILL.md");
+    writeFile(dshAlpha, "# User edit\n");
+
+    const upd = fx.runInstall(["update"]);
+    assert.equal(upd.status, 1, upd.stdout + upd.stderr);
+    assert.equal(
+      fs.readFileSync(path.join(fx.home, ".gemini/config/skills/alpha/SKILL.md"), "utf8"),
+      "# Alpha v2\n",
+    );
+    assert.equal(
+      fs.readFileSync(path.join(fx.home, ".gemini/antigravity-cli/skills/alpha/SKILL.md"), "utf8"),
+      "# Alpha v2\n",
+    );
+    assert.equal(
+      fs.readFileSync(
+        path.join(fx.home, ".gemini/antigravity-cli/rules/workflow-skills.md"),
+        "utf8",
+      ),
+      "# Rules v2\n",
+    );
+    assert.equal(fs.readFileSync(dshAlpha, "utf8"), "# User edit\n");
+    assert.equal(fs.existsSync(path.join(fx.home, ".claude/skills")), false);
+    assert.equal(fs.existsSync(path.join(fx.home, ".agents/skills")), false);
+
+    // With --force, update overwrites the locally edited dsh copy too.
+    const forced = fx.runInstall(["--force", "update"]);
+    assert.equal(forced.status, 0, forced.stdout + forced.stderr);
+    assert.equal(fs.readFileSync(dshAlpha, "utf8"), "# Alpha v2\n");
+    assert.equal(fs.existsSync(path.join(fx.home, ".claude/skills")), false);
+  });
+
   it("exits 2 on arbitrary-path invocations, unknown flags, and invalid uninstall arguments", () => {
     const fx = createFixture("usage-errors");
 
