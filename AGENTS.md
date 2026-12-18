@@ -34,9 +34,9 @@ Multiple agent sessions may share one git tree at the same time.
 - **Before calling upstream behaviour a bug**, check its tests and history (`git blame`, last PR — a pinning test or restore PR means it's intended), search open and closed issues using opposite wording too ("X doesn't show" and "X shows everywhere"), and verify any candidate fix against the upstream suite.
 - **Proven solutions before hand-rolling.** Before building infrastructure (queues, outboxes, auth, scheduling, retries, storage) or dev tooling (comparators, standard-format parsers, test harnesses), check for a maintained library or framework feature first, flag trade-offs, and name what you checked in the spec or proposal before coding. Authority: `rules/coding/use-a-maintained-library-before-building-machinery.md`.
 - **Gaps get fixed.** A documented gap is still a gap. Never record a known defect, unchecked promise, or "works because nothing does X today" in a decision record, `Accepts`, changelog, or comment; never refuse it or turn it into a question. Fix it in the owning library or module:
-  - caused or promised by this work, or trivial (mechanical, few lines, no design call): fix now, widening scope;
+  - caused or promised by this work: fix now, widening scope;
   - promised by a spec piece or answered ask that a builder skipped: send back to that builder;
-  - non-trivial and outside this work: list under **Parked** with who hits it, fix cost, and a recommendation;
+  - outside this work: list under **Parked** with who hits it, fix cost, and a recommendation;
   - platform cannot express it at all: report what users lose as a finding (not parked — a fact, not a choice). A parked gap that changes the picture still opens the report as a numbered finding.
 
   A gap is never a "decision". Authority: `rules/coding/fix-a-gap-never-document-it.md`.
@@ -72,7 +72,7 @@ This section applies to user-facing reports (this session, or `/go` and `/cycle`
   ```
 - Never pad **Needs from you**. Every item serves a user goal or plan gap you verified yourself; "it's now possible" is not a reason.
 - Separate verified from unverified; never claim unchecked progress ("basically there", "one more run").
-- **Parked:** Verify each item still holds before listing, then recommend fold now or leave parked with who hits it (checked against real consumers where possible), fix cost (rough line count and design call, so trivial items expose themselves — trivial is not a park). Gaps users hit without warning are always "fold now" (the user still decides). Number for "1. fold 2. leave".
+- **Parked:** Verify each item still holds before listing, then recommend fold now or leave parked with who hits it (checked against real consumers where possible) and fix cost (rough line count and design call). Gaps users hit without warning are always "fold now" (the user still decides). Number for "1. fold 2. leave".
 - State referenced items in full; never point at something unseen ("finding #3", "the 2-line fix").
 - No running commentary or whole-session recaps — say what's new.
 

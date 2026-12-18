@@ -7,7 +7,7 @@
 Each line is one rule: its title, its one sentence, and the file that holds it.
 
 - **Change the design when it breaks a Law.** When a spec, plan, or design decision conflicts with a Law, change the design — a decision that breaks a Law is a defect, not a choice. [`coding/change-the-design-when-it-breaks-a-law.md`]
-- **Fix a gap, never document it.** Fix a gap when this work caused it, promised it, or the fix is trivial, and report any other gap as new work; never ask whether to fix it, and never record it in a decision record, invariants `Accepts`, changelog "known issue", README caveat, or code comment instead. [`coding/fix-a-gap-never-document-it.md`]
+- **Fix a gap, never document it.** Fix a gap when this work caused it or promised it, and report any other gap as new work; never ask whether to fix it, and never record it in a decision record, invariants `Accepts`, changelog "known issue", README caveat, or code comment instead. [`coding/fix-a-gap-never-document-it.md`]
 - **Cite the tracked fix beside any documented gap.** Mention a gap in docs only while a tracked fix is open, and cite that fix beside it. [`coding/cite-the-tracked-fix-beside-any-documented-gap.md`]
 - **Make valid input work, never refuse it.** When valid input breaks the code, make the input work; refusing it is not a fix. [`coding/make-valid-input-work-never-refuse-it.md`]
 - **Use a maintained library before building machinery.** Do not hand-roll infrastructure, security protocols, wire clients, serialisation, standard-format parsers, schema or specification validators, general-purpose runtime or reflection engines, schedulers, storage clients, auth flows, locks, outboxes, queues, or dev tooling (comparators, test harnesses) in product code, libraries, or dev tooling when a maintained library, framework feature, official SDK, or generated client fits; hand-roll only when none exists or a hard requirement cannot be met. [`coding/use-a-maintained-library-before-building-machinery.md`]
@@ -86,9 +86,9 @@ Good: Changing the spec to use the unique index, then building it.
 <!-- rule: coding/fix-a-gap-never-document-it.md -->
 ## Fix a gap, never document it
 
-**Law:** Fix a gap when this work caused it, promised it, or the fix is trivial, and report any other gap as new work; never ask whether to fix it, and never record it in a decision record, invariants `Accepts`, changelog "known issue", README caveat, or code comment instead.
+**Law:** Fix a gap when this work caused it or promised it, and report any other gap as new work; never ask whether to fix it, and never record it in a decision record, invariants `Accepts`, changelog "known issue", README caveat, or code comment instead.
 
-**When:** Meeting any fixable wrong, unenforced, or unchecked thing: an unverified promise, an unguarded entry point, a false positive, or a rule holding only because no caller does X today. The test: would we welcome a change removing it at no other cost? If yes, it is a gap.
+**When:** Meeting any fixable wrong, unenforced, or unchecked behaviour on the intended product surface: an unverified promise, an unguarded entry point, a false positive, or a rule holding only because no caller does X today. Synthetic or adversarial input combinations and explicit out-of-scope capabilities are not gaps; pre-existing gaps outside what this work caused or promised are always reported as new work rather than folded into the current slice.
 
 Bad: An endpoint outside the tenant guard, "fixed" by a README line "admin routes are not tenant-scoped".
 Good: The tenant guard applied to the endpoint.
