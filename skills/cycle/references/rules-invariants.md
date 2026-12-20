@@ -38,21 +38,30 @@ Good: A `PublishedForm` type with no edit operation, making an edited published 
 <!-- rule: invariants/rule-out-an-invalid-value-with-the-smallest-tool.md -->
 ## Rule out an invalid value with the smallest tool
 
-**Default:** Rule out invalid values with the smallest tool that suffices: a precise static type or discriminated union, runtime schema validation at untrusted boundaries, and a parser or value object only when it prevents invalid construction or removes duplicated validation.
+**Default:** Rule out invalid values with the smallest tool that suffices: a precise static type or discriminated union, runtime schema validation or a parser at untrusted boundaries, and a small immutable value object when it prevents invalid construction or updates or removes repeated enforcement across recurring constrained values or coupled pairs.
 
-**When:** Any value whose shape or range can be invalid, on any stack.
+**When:** Any value whose shape, range, or pairing can be invalid, on any stack. Keep a parser or narrower static type when that settles validity; give coupled pairs (such as intervals, money, or rule paths) a value object whose factory or constructor cannot be bypassed by an unguarded public constructor or unrestricted `with`-expression, and do not wrap a primitive merely because its name recurs.
 
-Bad: Wrapping every integer in a `Quantity` class.
-Good: `quantity: number` validated once by the request schema.
+Bad: Wrapping every integer in a `Quantity` class, or scattering `start < end` checks across five helpers because an interval is passed as two raw timestamps.
+Good: `quantity: number` validated once by the request schema, and an immutable `TimeInterval` whose `Create(start, end)` enforces `start < end` once for every caller.
+<!-- rule: invariants/model-varying-rules-as-an-explicit-domain-policy.md -->
+## Model varying rules as an explicit domain policy
+
+**Default:** When related business rules vary independently by configuration or tenant or must stay explainable, model them together as an explicit immutable domain policy rather than scattering branches or building a strategy interface per variation.
+
+**When:** Backend domain code where the same operation varies by a coherent set of terms (such as notice windows, retention periods, or approval thresholds); keep a fixed single-branch rule simple. A policy owned by one versioned definition travels inside that version, a shared policy follows `backend/publish-shared-definitions-as-immutable-versions.md` (immutable pins, including in drafts), live settings stay live, and historical explainability retains effective inputs or a stable reference without mandating a policy table.
+
+Bad: Three use cases reading scattered nullable columns on a calendar record with inline defaults, or an `ICancellationPolicyStrategy` hierarchy for two numeric thresholds.
+Good: An immutable `CancellationPolicy(MinNotice, RetentionWindow)` passed into `booking.Cancel(…)`, travelling inside its owning versioned definition or pinned by version when shared.
 <!-- rule: invariants/use-an-aggregate-only-for-one-atomic-boundary.md -->
 ## Use an aggregate only for one atomic boundary
 
 **Law:** Use an aggregate only when several facts must change together as one atomic consistency boundary; several fields taking part in one validation do not justify one.
 
-**When:** Modelling domain state on the backend. An aggregate is a group of objects saved and checked as one unit.
+**When:** Modelling domain state on the backend. An aggregate is a group of objects saved and checked as one unit; ask which facts must change atomically and what precedence resolves conflicting claims before choosing a mechanism, as a database constraint, conditional write, or short transaction often suffices without an aggregate root.
 
-Bad: An `Order` aggregate root built because `start` must be before `end`.
-Good: A pure function that validates the two dates.
+Bad: An `Order` aggregate root built because `start` must be before `end`, or leaving competing capacity claims without a defined consistency boundary and winner rule.
+Good: A pure validation or value object for `start < end`, and an explicit consistency boundary with defined claim precedence enforced by the smallest atomic write mechanism.
 <!-- rule: invariants/make-each-domain-decision-in-one-place.md -->
 ## Make each domain decision in one place
 
@@ -62,6 +71,15 @@ Good: A pure function that validates the two dates.
 
 Bad: `if (record.Status == Ended) return Refused` copied into `ExtendRecordUseCase` and `SuspendRecordUseCase`.
 Good: Both calling `RecordLifecycle.Refusal(record, action, today)`.
+<!-- rule: invariants/check-directional-compatibility-from-one-rule.md -->
+## Check directional compatibility from one rule
+
+**Default:** When a configurable source supplies a destination, compare what the source guarantees against what the destination accepts in one directional compatibility check shared by UI offers and publish validation.
+
+**When:** Configurable mappings, workflow bindings, or connector inputs where a wider source cannot guarantee a narrower destination (for example, unrestricted text feeding a postcode, or optional text feeding a required field). Distinguish guaranteed, impossible, and runtime-dependent outcomes (letting the destination decide whether runtime checks are supported), compute offers and publication validity from that single server rule, and preserve runtime validation.
+
+Bad: An editor dropdown offering an optional text field for a required destination that has no missing-value fallback or runtime check, while publish validation runs a separate check that rejects or misses it.
+Good: One server-owned compatibility function comparing source guarantees against destination requirements (returning `Compatible`, `Incompatible`, or `RequiresRuntimeCheck`), excluding that optional field from both editor offers and publication.
 <!-- rule: invariants/let-the-write-decide-never-a-check-before-it.md -->
 ## Let the write decide, never a check before it
 
@@ -71,15 +89,33 @@ Good: Both calling `RecordLifecycle.Refusal(record, action, today)`.
 
 Bad: `if (!await repo.ExistsAsync(name)) await repo.AddAsync(item)`, which races between check and write.
 Good: `INSERT ... ON CONFLICT DO NOTHING` against a unique index, returning the conflict as an outcome.
+<!-- rule: invariants/name-when-each-mutable-dependency-binds.md -->
+## Name when each mutable dependency binds
+
+**Default:** State explicitly when each mutable dependency binds — definition publication, consumer version pin, occurrence acceptance, live runtime execution, or current reader permission — wherever change between those moments affects the outcome.
+
+**When:** Any feature combining versioned definitions, scheduled or queued work, runtime settings, and access checks alongside `backend/publish-shared-definitions-as-immutable-versions.md` (which already requires consumers, including drafts, to pin shared definition versions). Ask only where change between moments matters; do not inventory every field or invent a platform-wide binding-time enum.
+
+Bad: A draft follows the latest template until publication, and a queued send reads the latest values again at execution.
+Good: The draft pins template v3 when selected and keeps it until an explicit upgrade, the send captures its inputs at acceptance, credentials read live at execution, and outcome display checks the current reader's permissions.
+<!-- rule: invariants/check-semantic-preconditions-before-delayed-writes.md -->
+## Check semantic preconditions before delayed writes
+
+**Default:** When a delayed result depends on earlier facts still holding, enforce those facts and the precedence of intervening destination edits at the write so stale results are superseded while unrelated edits survive.
+
+**When:** Background jobs, external lookups, or callbacks that compute a result from earlier state and write it back later. Distinguish replaying an accepted snapshot (stable retries), recomputing current intent, and applying a conditional result; only the third requires comparing the relevant original facts and deciding precedence for edited destination fields. Enforce that decision with a conditional write, constraint, or transaction covering those facts (`invariants/let-the-write-decide-never-a-check-before-it.md`) — a concurrency token loaded after the external call misses edits made during the call — and define what supersession means for dependent work.
+
+Bad: Reloading the record after an address lookup returns, validating the schema, and overwriting the postcode using only the freshly loaded row version even though staff changed the street address during the lookup.
+Good: Checking at the conditional write that the lookup's input address still matches (and honouring any manual destination-field edit), superseding the stale lookup when the address changed while letting an unrelated phone-number edit survive.
 <!-- rule: invariants/show-the-interleaving-before-adding-coordination.md -->
 ## Show the interleaving before adding coordination
 
-**Law:** Never add a lock, queue, or coordination mechanism because a race feels possible; first demonstrate a concrete read/write interleaving that breaks the stated invariant.
+**Law:** Never add a lock, queue, or coordination mechanism because a failure feels possible; demonstrate a concrete read/write interleaving that breaks the stated invariant for race prevention, or the concrete crash-loss or replay scenario for durability.
 
-**When:** Before adding any concurrency or messaging mechanism, including library ones.
+**When:** Before adding any concurrency, locking, outbox, or durable messaging mechanism, including library ones.
 
-Bad: Putting a distributed lock around "update profile" because two requests might overlap.
-Good: Writing out the two-request sequence, seeing last-writer-wins is harmless, and adding no lock.
+Bad: Putting a distributed lock around "update profile" because two requests might overlap, or adding a queue "for reliability" without naming what a crash loses.
+Good: Writing out the two-request sequence, seeing last-writer-wins is harmless, and adding no lock; or showing that a crash between commit and webhook call loses the notification, justifying an outbox.
 <!-- rule: invariants/fix-a-shown-race-with-the-smallest-mechanism.md -->
 ## Fix a shown race with the smallest mechanism
 
@@ -143,42 +179,60 @@ Good: Saving the order pending, charging with an idempotency key, and settling v
 
 Bad: Adding an outbox so two writers don't overwrite each other.
 Good: Using a version column for the writers and no outbox.
-<!-- rule: invariants/use-a-durable-queue-only-to-assign-serial-ownership.md -->
-## Use a durable queue only to assign serial ownership
+<!-- rule: invariants/use-a-durable-queue-for-delivery-buffering-or-ordering.md -->
+## Use a durable queue for delivery, buffering, or ordering
 
-**Default:** Use an established durable queue only when an invariant crosses process boundaries and the domain can assign one partition or consumer serial ownership.
+**Default:** Use an established durable queue when work needs durable delivery guarantees, load buffering, or partitioned serial ownership across process boundaries — not as a substitute for database concurrency control — and let independent jobs run concurrently.
 
-**When:** Backend code considering a queue or durable messaging — a queue assigns work ownership, it is not a stronger DB concurrency control.
+**When:** Backend code considering a queue or durable messaging. A queue provides durable handoff, buffering, or per-key ordering; database invariants still belong to the database.
 
-Bad: Putting a queue in front of "update stock" to prevent a lost update.
-Good: A conditional `UPDATE ... WHERE quantity >= @n`.
+Bad: Putting a queue in front of "update stock" to prevent a lost update, or serialising unrelated tenant jobs through one global queue.
+Good: A conditional `UPDATE ... WHERE quantity >= @n` for stock, and a durable queue for crash-surviving email delivery or per-subject ordered sync where independent keys run concurrently.
 <!-- rule: invariants/assign-one-serial-writer-per-external-subject.md -->
 ## Assign one serial writer per external subject
 
-**Default:** When reconciling one subject against an external system that cannot arbitrate concurrent writes (no ETag, conditional write, or versioned upsert), assign a single serial writer keyed by the narrowest subject (partitioned queue, broker session, workflow instance, or non-transactional lease — never a whole tenant) rather than letting workers race over HTTP and merging conflicting remote side effects locally.
+**Default:** Prefer remote arbitration (ETag, conditional write, or versioned upsert) when updating an external system; when the remote API cannot arbitrate, serialise work by the narrowest subject (never a whole tenant) and still reconcile uncertain or late effects because an expired lease cannot stop an in-flight request.
 
-**When:** Background workers that create, update, or delete state in a third-party API outside a database transaction (`invariants/never-stretch-a-transaction-across-an-http-call.md`). When the external API supports conditional writes or idempotent versioned upserts, let the remote write arbitrate instead.
+**When:** Background workers that create, update, or delete state in a third-party API outside a database transaction (`invariants/never-stretch-a-transaction-across-an-http-call.md`).
 
-Bad: Two workers concurrently creating and updating the same external resource over HTTP, with a local CAS merge loop trying to reconcile conflicting remote IDs and states afterwards.
-Good: Keying a partitioned queue, broker session, or non-transactional lease by the narrowest subject so one worker reconciles at a time, while keeping idempotency keys for retries.
+Bad: Two workers racing over HTTP against an unversioned external API, or assuming a lease prevents a stalled worker's late HTTP request from landing after expiry.
+Good: Using the remote API's ETag/versioned upsert where supported; otherwise keying a partitioned queue, broker session, or lease by the narrowest subject, keeping idempotency keys for retries of one write, and re-reading remote state to converge it onto current intent when an uncertain or late write lands.
+<!-- rule: invariants/separate-reconciliation-planning-from-external-execution.md -->
+## Separate reconciliation planning from external execution
+
+**Default:** For externally represented state that reflects current intent, separate the pure desired-vs-observed reconciliation planner from the external executor that performs HTTP calls and settles state.
+
+**When:** Converging an external resource (such as a synced calendar event or remote record) on current desired state, excluding one-shot obligations (such as emails or payments) that need their own delivery identity. Keep planning pure when the next action is a real decision (treating unknown-after-timeout as distinct from absent), let the remote provider's conditional write arbitrate when available, and otherwise follow `invariants/assign-one-serial-writer-per-external-subject.md` and `invariants/never-stretch-a-transaction-across-an-http-call.md`; no mandatory planner type name is required.
+
+Bad: One executor method interleaving HTTP calls, lock checks, and `if/else` branching to decide whether to create, update, delete, or recover an unknown remote event.
+Good: A pure planner comparing desired and observed state to return the next action (including uncertain-outcome recovery), paired with an executor that runs the external call using remote conditional writes or one serial writer per subject.
 <!-- rule: invariants/never-blindly-retry-a-non-idempotent-operation.md -->
 ## Never blindly retry a non-idempotent operation
 
-**Law:** Never blindly retry an operation that is not idempotent (safe to run twice).
+**Law:** Retry an operation only when replay is safe (idempotent) or non-execution is certain; reconcile uncertain side effects instead of re-issuing them.
 
 **When:** Any retry, in an adapter, a client, a job, or a library's configuration.
 
-Bad: A retry policy wrapped around `POST /payments`.
-Good: The same call sent with an idempotency key the provider honours, then retried.
+Bad: A retry policy re-issuing `POST /payments` after a read timeout without an idempotency key, risking a double charge when a late response lands.
+Good: Sending `POST /payments` with a provider-honoured idempotency key (safe replay), or querying the provider to settle a confirmed charge without resending while keeping an absent-but-in-flight charge pending; retrying blindly only on confirmed pre-execution non-execution such as a refused connection.
+<!-- rule: invariants/separate-outcome-evidence-from-execution-progress.md -->
+## Separate outcome evidence from execution progress
+
+**Default:** Keep evidence about the external business outcome (confirmed, definitely refused, or uncertain) distinct from execution progress (waiting, running, or stopped) and staff recovery actions in storage and UI.
+
+**When:** Any external side effect whose confirmation can be lost on a timeout or crash (such as payments, exports, or webhooks) alongside `invariants/never-blindly-retry-a-non-idempotent-operation.md`. Exhausting retries never proves definite refusal, and marking a failed job handled never proves delivery; model only the distinctions the product needs and have the server project the user-facing status without forcing three persisted enums.
+
+Bad: Setting a delivery's status to `Failed` after a timeout exhausts retries, or flipping it to `Delivered` when an operator marks the incident handled.
+Good: Recording `Outcome = Uncertain` with `Execution = Stopped` after an unconfirmed timeout, and recording staff acknowledgement separately as `Recovery = MarkedHandled` so the UI never claims proven delivery or rejection.
 <!-- rule: invariants/give-a-guarded-lifecycle-one-pure-decider.md -->
 ## Give a guarded lifecycle one pure decider
 
-**Default:** Give an entity one pure decider answering "may this action happen now, and if not, why?" and listing open actions when all four hold: its lifecycle is a small closed state set (an enum, or a few flags and dates), several user actions depend on that state, several use cases and the page need the answer, and I/O facts are loaded first and passed in.
+**Default:** Give an entity one pure decider taking plain state and time (no I/O) that answers `Refusal` and derives `Available` actions from it when all four fit criteria hold (small closed state set, multiple state-dependent user actions, needed by several use cases and the page, and I/O facts loaded first); when any criterion fails, use a smaller tool.
 
-**When:** Server domain code. Fit is structural: a live bug or page/server drift shows where a decider would have helped, not that one fits.
+**When:** Server domain code. Fit is structural: a live bug or page/server drift shows where a decider would have helped, not that one fits. Smaller tools when a criterion fails: an inline guard (+ read-model flag if needed) for one action in one place; a read-model flag for a single yes/no; a plain pure function for 1–2 callers with no action list; conditional writes/constraints for system-driven transitions; a closed type mirroring external states; or the DB alone when it expresses the whole rule.
 
-Bad: Four use cases each with their own `if (record.Status ...)` guard, and the page with a fifth copy.
-Good: One `RecordLifecycle` with `Refusal(record, action, today)` and `Available(record, today)`:
+Bad: Four use cases and a page duplicating `if (record.Status ...)` guards, `Refusal(recordId, action)` reading the DB and `DateTime.UtcNow`, or a `DeliveryLifecycle` decider for scheduler-driven retries.
+Good: A conditional `UPDATE ... WHERE status = 'pending'` for scheduler retries, and one pure `RecordLifecycle` with `Refusal(RecordState record, RecordAction action, DateOnly today)` and `Available` derived from it:
 ```csharp
 public enum RecordAction { Amend, Extend, Suspend, Reinstate, Revoke, Surrender }
 public enum RecordRefusal { Anonymised, Lapsed, Ended, AlreadyThere }
@@ -191,24 +245,6 @@ public static class RecordLifecycle
         Enum.GetValues<RecordAction>().Where(a => Refusal(record, a, today) is null).ToList();
 }
 ```
-<!-- rule: invariants/use-a-smaller-tool-when-no-decider-fits.md -->
-## Use a smaller tool when no decider fits
-
-**Default:** When any of a decider's four conditions fails (small closed state set, multiple state-dependent user actions, needed across multiple use cases and the UI, pure once I/O facts are loaded), use the smaller tool: an inline guard (+ read-model flag if the UI needs it) for one action in one place; a read-model flag for a single yes/no; a plain pure function for one decision with 1–2 callers and no action list; conditional writes/constraints for system-driven transitions; a closed type mirroring external states; or the DB alone when it expresses the whole rule.
-
-**When:** Server domain code where a lifecycle decider was considered.
-
-Bad: A `DeliveryLifecycle` decider for scheduler-driven retries.
-Good: A conditional `UPDATE ... WHERE status = 'pending'`.
-<!-- rule: invariants/pass-state-and-time-into-a-decider.md -->
-## Pass state and time into a decider
-
-**Default:** Pass plain state and time into a decider; it does no I/O (no clock, repository, or service) — load I/O facts first and pass them in.
-
-**When:** Writing a lifecycle decider or any pure decision function.
-
-Bad: `Refusal(recordId, action)` loading the record and calling `DateTime.UtcNow`.
-Good: `Refusal(RecordState record, RecordAction action, DateOnly today)`.
 <!-- rule: invariants/take-date-rules-from-the-organisations-business-date.md -->
 ## Take date rules from the organisation's business date
 
@@ -221,12 +257,12 @@ Good: Today's date in the organisation's time zone, taken from the injected cloc
 <!-- rule: invariants/keep-the-state-change-out-of-the-decider.md -->
 ## Keep the state change out of the decider
 
-**Default:** Put only the decision in the decider; keep the state change as a plain transform in the use case unless the transform itself is a rule.
+**Default:** Keep state construction out of the shared eligibility decider (`Refusal` and `Available`); when a transition has rule-governed state changes or owed external obligations, put eligibility (calling `Refusal` once if a decider exists) and transition planning (resulting domain state plus distinct owed obligations) in an immutable domain transition, leaving ordinary non-rule updates in the use case.
 
-**When:** Writing a lifecycle decider.
+**When:** Writing a lifecycle decider or domain transition alongside `invariants/give-a-guarded-lifecycle-one-pure-decider.md`. Even a single changed field belongs in the domain transition when setting it carries a business rule (such as starting retention); keep persistence shapes out of Domain and omit obligation lists for ordinary assignments.
 
-Bad: `RecordLifecycle.Apply(record, action)` both deciding and building the new record.
-Good: The use case checking `Refusal`, then writing `record with { Status = Suspended }`.
+Bad: `BookingLifecycle.Apply(booking, action)` mixing state construction into the eligibility decider, or two cancellation use cases each checking `Refusal` and manually setting `Status`, `CancelledAt`, and `RetentionStartedAt`.
+Good: The read model listing `Available` actions, while `booking.Cancel(…)` calls `BookingLifecycle.Refusal(…)` once for cancellation and returns either a refusal or the updated `Booking` (with retention started) plus any distinct owed obligations for Application to persist and execute.
 <!-- rule: invariants/pin-a-rules-sql-copy-to-the-decider.md -->
 ## Pin a rule's SQL copy to the decider
 
@@ -257,12 +293,12 @@ Good: No entry for the unique email, and an entry for "a published form never ch
 <!-- rule: invariants/record-only-rules-that-are-enforced-and-proved.md -->
 ## Record only rules that are enforced and proved
 
-**Default:** Add an `invariants.yaml` entry only when the rule is both enforced and proved, with non-empty `owner` and `proof` lists of bare symbol or path strings, and never loosen the schema for unproved rules.
+**Default:** Add an `invariants.yaml` entry only when the rule is both enforced and proved, listing bare authoritative `owner` symbols and the narrowest `proof` checks after confirming each proof fails if its owner stops enforcing the rule, and never loosen the schema for unproved rules.
 
-**When:** Deciding whether a rule belongs in `invariants.yaml`. `owner` lists only authoritative enforcing boundaries (`Type`, `Type.Member`, SQL trigger/index/constraint name, analyzer ID, or config path — using the EF configuration type for unnamed indexes, the options type for config keys, and the contract, controller, or use case for HTTP routes, omitting downstream UI and read-model helpers). `proof` lists the narrowest failing test or build check (`TestClass.TestMethod`, `TestClass`, `File.feature`, `*.spec.ts`, `*.nuxt.spec.ts`, or build/analyzer config path).
+**When:** Writing or editing an `invariants.yaml` entry. `owner` lists only authoritative enforcing boundaries (`Type`, `Type.Member`, SQL trigger/index/constraint name, analyzer ID, or config path — using the EF configuration type for unnamed indexes, the options type for config keys, and the contract, controller, or use case for HTTP routes, omitting downstream UI and read-model helpers). `proof` lists the narrowest failing test or build check (`TestClass.TestMethod`, `TestClass`, `File.feature`, `*.spec.ts`, `*.nuxt.spec.ts`, or build/analyzer config path), never prose; open both and verify losing enforcement breaks the check, because an unbacked claim is worse than no entry.
 
-Bad: Adding an entry for "a published form never changes" with no guard or test, or leaving `proof: []` until tests exist.
-Good: Writing the guard and failing test first, then adding the entry with bare `owner` and `proof` symbols.
+Bad: Adding an entry with `proof: []`, listing a UI helper in `owner`, or citing `PublishFormTests` from memory when those tests never try to edit a published form.
+Good: Writing the guard and failing test first, confirming `EditFormTests.EditPublishedFormIsRejected` fails when the guard in `EditFormUseCase` is removed, and listing both bare symbols.
 <!-- rule: invariants/give-every-invariant-entry-an-id-and-five-fields.md -->
 ## Give every invariant entry an id and five fields
 
@@ -305,15 +341,6 @@ Good: The `rule` field rewritten to the current rule.
 
 Bad: `accepts: "Uniqueness is not enforced across tenants."`
 Good: Enforcing cross-tenant uniqueness with a unique index and omitting `accepts`.
-<!-- rule: invariants/confirm-the-proof-fails-without-the-owner.md -->
-## Confirm the proof fails without the owner
-
-**Default:** Before listing symbols in `owner` or `proof`, open both and confirm each `proof` check fails if its `owner` boundary stops enforcing the rule.
-
-**When:** Writing or editing an `invariants.yaml` entry (`owner` = bare authoritative enforcing boundary symbols/paths, omitting downstream UI or read-model helpers; `proof` = narrowest failing test or build/analyzer check, never prose and never loosened for unproved rules); an unbacked claim is worse than no entry.
-
-Bad: Listing `PublishFormTests` in `proof` from memory when those tests never try to edit a published form, or listing a UI helper in `owner`.
-Good: Removing the guard in `EditFormUseCase` locally, seeing `EditFormTests.EditPublishedFormIsRejected` fail, then listing both bare symbols.
 <!-- rule: invariants/record-a-cross-module-invariant-in-each-owner.md -->
 ## Record a cross-module invariant in each owner
 

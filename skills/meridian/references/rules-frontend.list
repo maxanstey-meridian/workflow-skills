@@ -1,5 +1,4 @@
 # UI code: pages, components, composables, and client-side TypeScript.
-core/frontend-laws.md
 frontend/provide-capabilities-only-in-composition-roots.md
 frontend/provide-the-implementation-not-a-repacked-object.md
 frontend/inject-collaborators-instead-of-passing-an-options-bag.md
@@ -38,7 +37,6 @@ rivet/import-the-client-and-types-from-the-contracts-package.md
 rivet/own-the-client-facade-by-hand-after-scaffold.md
 rivet/configure-the-rivet-client-once-at-startup.md
 rivet/branch-on-the-error-channel-not-on-data.md
-rivet/use-try-catch-only-for-transport-failure.md
 ui/follow-the-users-journey-not-the-api.md
 ui/state-the-users-job-before-designing-controls.md
 ui/make-the-headings-read-as-the-users-journey.md
@@ -48,17 +46,13 @@ ui/order-by-the-user-journey.md
 ui/keep-dependent-controls-beside-their-choice.md
 ui/group-one-decision-at-a-time.md
 ui/present-the-same-decision-the-same-way-everywhere.md
-ui/make-the-default-legible.md
 ui/make-every-default-safe.md
 ui/prefer-progressive-disclosure.md
 ui/hide-a-choice-that-has-only-one-option.md
-ui/pick-a-required-choice-that-has-one-candidate.md
-ui/keep-a-target-picker-visible-with-one-candidate.md
 ui/use-domain-language.md
 ui/explain-consequences-not-system-events.md
 ui/use-help-text-for-the-users-next-question.md
 ui/show-the-result.md
-ui/keep-a-preview-live-and-marked-as-an-example.md
 ui/make-the-final-summary-match-what-will-happen.md
 ui/treat-disabled-states-as-explanations.md
 ui/describe-the-action-not-the-step-number.md

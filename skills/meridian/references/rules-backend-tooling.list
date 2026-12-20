@@ -37,9 +37,7 @@ rivet/keep-wire-changing-settings-out-of-host-json-options.md
 rivet/pin-a-primitives-wire-type-with-rivetschematype.md
 rivet/tag-polymorphic-types-with-string-discriminators.md
 rivet/never-declare-transport-headers-as-inputs.md
-rivet/call-only-apis-the-pinned-rivet-version-has.md
 rivet/run-the-coverage-and-drift-gates.md
-rivet/run-real-host-tests-for-transport-changes.md
 rivet/run-azure-functions-on-the-isolated-worker.md
 rivet/keep-trigger-and-public-routes-in-the-contract.md
 rivet/name-unbound-function-parameters-after-contract-inputs.md

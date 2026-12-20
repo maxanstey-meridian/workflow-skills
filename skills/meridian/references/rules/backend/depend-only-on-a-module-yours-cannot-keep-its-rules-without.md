@@ -1,8 +1,8 @@
 ## Depend only on a module yours cannot keep its rules without
 
-**Law:** A module may depend on another only when it could not keep its own rules if the other had never been built — dependency direction is a domain fact, not a design choice.
+**Law:** Ask both ways whether X could keep its rules if Y had never been built: when only one needs the other, depend only that way; when neither needs the other, neither names the other (use a consumer-declared port bridged by a host adapter, storing opaque IDs at most); when both need each other, merge them — unless one mixes concepts at different lifecycle points, in which case split it.
 
-**When:** Any two modules where one names the other. Ask both ways: could X keep its rules without Y? When only one cannot, it depends on the other and never vice versa.
+**When:** Any two collaborating modules where one considers naming the other. Dependency direction is a domain fact, not a design choice; if two modules keep accumulating host-bridged ports, the boundary may be false — merge or redraw it first.
 
-Bad: `CaseTypes` importing `Cases` to count cases on a type.
-Good: `Cases` depending on `CaseTypes` (a typed case's stages, statuses, and permissions come from its case type, while a case type keeps every rule with no cases).
+Bad: `CaseTypes` importing `Cases` to count cases; `Records` importing `Cases`' published query; or `Invoices` and `InvoiceLines` checking totals against each other as separate modules.
+Good: `Cases` depending on `CaseTypes`; `Records` declaring a `CaseSummaries` port bridged by a host adapter over `Cases` (with an optional opaque `case_id`); and `Invoices` + `InvoiceLines` merged into one `Invoices` module (or a mixed-lifecycle module split into pinned definitions and instances).

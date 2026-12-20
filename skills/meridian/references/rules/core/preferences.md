@@ -4,8 +4,6 @@
 
 Each line is one rule: its title, its one sentence, and the file that holds it.
 
-- **Write every rule in the five-part format.** Every rule file has five fields in order: a `##` imperative title, a one-sentence strength line (`**Law:**`, `**Default:**`, `**Preference:**`, or `**Tooling:**`), a `**When:**` line, `Bad:` and `Good:` examples of the same case, and an optional final `Links:` line (the only place URLs go). [`core/write-every-rule-in-the-five-part-format.md`]
-- **Build every generated file from its list.** Generate role files from `roles.list`, rule files from `rules-<name>.list`, and `rule`-line files from their named rule in list order; never hand-edit them, and let the build refuse any unlisted part or rule. [`core/build-every-generated-file-from-its-list.md`]
 - **Use names that say what a thing is.** Use a name that says what the thing does or is, rather than a role word such as `manager`, `helper`, `service`, or `provider`. [`coding/use-names-that-say-what-a-thing-is.md`]
 - **Name ports for capabilities and adapters for implementations.** Name a port for its capability without `Port`, `Service`, or `Interface` suffixes, and name an adapter for its concrete implementation. [`coding/name-ports-for-capabilities-and-adapters-for-implementations.md`]
 - **Name TypeScript files without type-tag suffixes.** Use the thing's own name for a TypeScript file and let the directory carry its role, with no `.port.ts`, `.service.ts`, `.provider.ts`, `.use-case.ts`, `.interface.ts`, or `.handler.ts` suffix. [`coding/name-typescript-files-without-type-tag-suffixes.md`]
@@ -16,6 +14,7 @@ Each line is one rule: its title, its one sentence, and the file that holds it.
 - **Keep frontend tests in a top-level tests folder.** Use a top-level `tests/` directory at the frontend root that mirrors the source tree, rather than `__tests__/` folders or specs beside source files. [`tests/keep-frontend-tests-in-a-top-level-tests-folder.md`]
 - **Keep TypeScript package tests at the package root.** Use a top-level `test/` or `tests/` directory at the package root for a TypeScript API's or library's tests. [`tests/keep-typescript-package-tests-at-the-package-root.md`]
 - **Keep dotnet tests in a sibling tests project.** Use the conventionally named sibling test project (`*.Tests`) for .NET tests. [`tests/keep-dotnet-tests-in-a-sibling-tests-project.md`]
+- **Seal every concrete class.** Mark every concrete C# class `sealed` unless it is explicitly designed for inheritance. [`backend/seal-every-concrete-class.md`]
 - **Promote injected dependencies to private readonly properties.** Use constructor property promotion for injected dependencies, `private readonly` by default and `protected readonly` only for a real inheritance reason. [`backend/promote-injected-dependencies-to-private-readonly-properties.md`]
 - **Name a port pair inject and provide.** Name a port's exported pair `[injectX, provideX]` in that order, keeping `useX` for concrete composables. [`frontend/name-a-port-pair-inject-and-provide.md`]
 - **Name a composable file after its function.** Use the exported function's camelCase name as the composable's file name. [`frontend/name-a-composable-file-after-its-function.md`]

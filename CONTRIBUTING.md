@@ -43,7 +43,7 @@ A part is shared only inside one routine, and only when every role takes it unch
 
 ## Generated files
 
-Role files and rule files are generated from colocated `.list` files by `node lib/build-roles/src/cli.ts`: the mechanism is the house rule `core/build-every-generated-file-from-its-list.md`. Generation is what lets a role share a part and still be one file to read. Never edit `references/` by hand. A routine's `references/` gets only the rule files its roles read. The build refuses orphans too: a rule in no list, a part no role uses, a flat `.md` file directly under `roles/`, and a generated file no line builds, which is what a rule file is once the routine's roles stop reading it.
+Role files, rule files, and `rule`-line extracts are generated in list order from colocated `.list` files by `node lib/build-roles/src/cli.ts`: role files from `roles.list`, rule files from `rules-<name>.list`, and `rule`-line files from their named rules. Generation is what lets a role share a part and still be one file to read. Never edit `references/` by hand: edit the source under `roles/` or `rules/`, list it in order, and rebuild. A routine's `references/` gets only the rule files its roles read. The build refuses orphans too: a rule in no `rules-<name>.list`, a part no role uses, a flat `.md` file directly under `roles/`, and a generated file no line builds, which is what a rule file is once the routine's roles stop reading it.
 
 Kind files are generated the same way, from a routine's `skills/<routine>/kinds/kinds.list` — `oracle` is the routine that has kinds. A `kind <name> <parts>` line concatenates the parts, in order, into the generated and tracked `skills/<routine>/kinds/<name>.md`, which is never edited by hand; the parts are the files under `skills/<routine>/kinds/<name>/`. A part is a rule in the five-part format, and the part named `head` is exempt from the format check, as the index files are. The build refuses a kind part its own kind line does not use, a kind line naming a part that is missing, and an orphaned `kinds/<name>.md` no kind line builds, and warns on any generated file over 40,000 bytes.
 
@@ -69,6 +69,12 @@ Never edit those `.mjs` bundles by hand. `spec-ctl.mjs`, `go-ctl.mjs`, and `cycl
 
 ## Format of a rule
 
-The format is the house rule `core/write-every-rule-in-the-five-part-format.md`, and `node lib/build-roles/src/cli.ts` refuses a rule file that breaks it.
+Every non-exempt rule file under `skills/meridian/references/rules/` (and every non-`head.md` role or kind part) has five fields in order, with a blank line between the first four:
 
-`core/rule-strength.md` says what Law, Default, Preference, and Tooling mean.
+1. A `##` imperative title on line 1, whose GitHub slug matches the filename (`<slug>.md`, lowercase letters, digits, and single hyphens, with no double hyphens). Only line 1 may be a heading outside code blocks.
+2. A one-sentence strength line on line 3 starting with `**Law:** `, `**Default:** `, `**Preference:** `, or `**Tooling:** `.
+3. A `**When:** ` applicability line on line 5.
+4. Exactly one `Bad:` line followed by one `Good:` line (outside code blocks), showing the same case.
+5. An optional final `Links: ` line at the end of the file — the only place URLs may appear outside code blocks.
+
+The seven generated index files under `rules/core/` and the hand-written `core/rule-strength.md` are exempt from this format check. `node lib/build-roles/src/cli.ts` enforces the structural shape mechanically (lines 1–6, heading placement, URL placement, `Bad:`/`Good:` order and count, `Links:` position, and filename-to-slug match) and refuses any non-exempt file that breaks it; semantic qualities — imperative title mood, single-sentence strength lines, and paired `Bad:`/`Good:` examples of the same case — are enforced in author review. `core/rule-strength.md` says what Law, Default, Preference, and Tooling mean.

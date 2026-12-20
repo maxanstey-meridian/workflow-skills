@@ -4,9 +4,13 @@ invariants/enforce-an-invariant-at-its-authoritative-boundary.md
 invariants/enforce-at-the-narrowest-owner-with-enough-information.md
 invariants/add-a-type-to-enforce-an-invariant-only-when-it-earns-its-place.md
 invariants/rule-out-an-invalid-value-with-the-smallest-tool.md
+invariants/model-varying-rules-as-an-explicit-domain-policy.md
 invariants/use-an-aggregate-only-for-one-atomic-boundary.md
 invariants/make-each-domain-decision-in-one-place.md
+invariants/check-directional-compatibility-from-one-rule.md
 invariants/let-the-write-decide-never-a-check-before-it.md
+invariants/name-when-each-mutable-dependency-binds.md
+invariants/check-semantic-preconditions-before-delayed-writes.md
 invariants/show-the-interleaving-before-adding-coordination.md
 invariants/fix-a-shown-race-with-the-smallest-mechanism.md
 invariants/prove-custom-concurrency-machinery-before-adding-it.md
@@ -15,12 +19,12 @@ invariants/design-every-locks-scope-timeout-and-loss-handling.md
 invariants/define-idempotency-key-meaning-in-the-application.md
 invariants/never-stretch-a-transaction-across-an-http-call.md
 invariants/use-an-outbox-only-for-atomic-state-plus-message.md
-invariants/use-a-durable-queue-only-to-assign-serial-ownership.md
+invariants/use-a-durable-queue-for-delivery-buffering-or-ordering.md
 invariants/assign-one-serial-writer-per-external-subject.md
+invariants/separate-reconciliation-planning-from-external-execution.md
 invariants/never-blindly-retry-a-non-idempotent-operation.md
+invariants/separate-outcome-evidence-from-execution-progress.md
 invariants/give-a-guarded-lifecycle-one-pure-decider.md
-invariants/use-a-smaller-tool-when-no-decider-fits.md
-invariants/pass-state-and-time-into-a-decider.md
 invariants/take-date-rules-from-the-organisations-business-date.md
 invariants/keep-the-state-change-out-of-the-decider.md
 invariants/pin-a-rules-sql-copy-to-the-decider.md
@@ -30,5 +34,4 @@ invariants/record-only-rules-that-are-enforced-and-proved.md
 invariants/give-every-invariant-entry-an-id-and-five-fields.md
 invariants/write-an-invariant-as-it-holds-now.md
 invariants/record-only-chosen-trade-offs-under-accepts.md
-invariants/confirm-the-proof-fails-without-the-owner.md
 invariants/record-a-cross-module-invariant-in-each-owner.md

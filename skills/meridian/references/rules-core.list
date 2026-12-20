@@ -1,9 +1,6 @@
 # The Laws and the rules every stack shares. Every role reads these.
-core/laws.md
 core/rule-strength.md
 core/fail-a-build-only-for-a-broken-law.md
-core/write-every-rule-in-the-five-part-format.md
-core/build-every-generated-file-from-its-list.md
 coding/change-the-design-when-it-breaks-a-law.md
 coding/fix-a-gap-never-document-it.md
 coding/cite-the-tracked-fix-beside-any-documented-gap.md
@@ -54,15 +51,7 @@ tools/keep-comment-lines-within-the-formatters-print-width.md
 tools/use-turbo-for-a-monorepos-task-graph.md
 tools/run-repo-commands-through-a-taskfile.md
 tools/run-plumb-only-where-the-repo-uses-it.md
-tools/fix-every-plumb-error-after-your-changes.md
-tools/do-not-re-run-plumb-on-unchanged-code.md
-tools/say-so-when-plumb-will-not-run.md
-tools/read-the-rule-behind-a-plumb-finding.md
-tools/never-treat-a-clean-plumb-run-as-a-review.md
 tools/write-commit-subjects-as-type-scope-subject.md
-tools/never-copy-a-commit-subjects-style-from-the-log.md
-tools/pick-the-commit-type-from-the-fixed-list.md
-tools/scope-a-commit-to-the-folder-it-changes.md
 tools/say-what-changed-and-why-in-the-commit-body.md
 tools/mark-a-breaking-change-in-the-commit-footer.md
 tools/make-one-commit-per-reviewed-unit.md

@@ -424,33 +424,15 @@ Bad: Declaring `Authorization` as a header input.
 Good: Omitting `Authorization` from inputs and letting the security scheme carry it.
 
 Links: [endpoint builder reference](https://github.com/maxanstey-meridian/rivet/blob/main/docs/reference/endpoint-builder.md), [RIV diagnostics reference](https://maxanstey-meridian.github.io/rivet/reference/diagnostics)
-<!-- rule: rivet/call-only-apis-the-pinned-rivet-version-has.md -->
-## Call only APIs the pinned Rivet version has
-
-**Tooling:** Call only Rivet APIs present in the pinned package version; bump the pin before using newer source-only APIs.
-
-**When:** .NET APIs using Rivet.
-
-Bad: Calling `.AcceptsBinary()` while pinned to a Rivet version that lacks it.
-Good: Raising the Rivet package pin to a version with `.AcceptsBinary()` in the same change.
 <!-- rule: rivet/run-the-coverage-and-drift-gates.md -->
 ## Run the coverage and drift gates
 
-**Tooling:** Run both Rivet CI gates: coverage (`--check` without `--output`) and generated-output drift (`--verify`).
+**Tooling:** Run Rivet's coverage (`--check` without `--output`) and generated-output drift (`--verify`) CI gates, and prove routing, serialisation, or host exception-handling changes with real-host HTTP tests (including Azure Functions).
 
-**When:** Repos using Rivet. Generation, coverage, and real HTTP behaviour are separate checks; none replaces another.
+**When:** Repos using Rivet. Generation, static coverage, drift verification, and real HTTP behaviour are separate checks — Rivet does not verify runtime JSON shape, validation, request parsing, optional headers, auth policies, or file bytes, and native results bypass its checks.
 
-Bad: CI that only regenerates the client.
-Good: CI running `--check` and `--verify` and failing on either.
-<!-- rule: rivet/run-real-host-tests-for-transport-changes.md -->
-## Run real-host tests for transport changes
-
-**Tooling:** Prove routing, serialisation, or host exception-handling changes with real-host HTTP tests, since Rivet's static coverage cannot.
-
-**When:** .NET Rivet APIs (including Azure Functions). Rivet does not verify runtime JSON shape, validation, request parsing, optional headers, auth policies, or file bytes, and native results bypass its checks.
-
-Bad: Shipping a route-prefix change on a green `--check` alone.
-Good: Adding an HTTP test against the running host on the new route.
+Bad: CI that only regenerates the client, or shipping a route-prefix or host exception-handling change on a green `--check` alone.
+Good: CI failing on either `--check` or `--verify`, plus real-host HTTP tests covering transport and host behaviour changes.
 <!-- rule: rivet/run-azure-functions-on-the-isolated-worker.md -->
 ## Run Azure Functions on the isolated worker
 

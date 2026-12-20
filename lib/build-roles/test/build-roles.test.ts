@@ -34,16 +34,7 @@ const createSyntheticRepo = (
     writeFileSync(full, content, "utf8");
   };
 
-  write(
-    "skills/meridian/references/rules-core.list",
-    [
-      "core/laws.md",
-      "core/backend-laws.md",
-      "core/frontend-laws.md",
-      "core/keep-it-simple.md",
-      "",
-    ].join("\n"),
-  );
+  write("skills/meridian/references/rules-core.list", ["core/keep-it-simple.md", ""].join("\n"));
   write("skills/meridian/references/rules/core/keep-it-simple.md", VALID_RULE);
 
   write(
@@ -429,6 +420,224 @@ describe("buildRoles", () => {
           e.includes(
             "skills/spec/references/cold-reader.md: references internal symbol 'FakeReportSchema'",
           ),
+        ),
+        result.errors.join("\n"),
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("separates standalone Law indexes from reading files, omits empty sections, and keeps external Laws", () => {
+    const { dir, cleanup } = createSyntheticRepo((root) => {
+      const write = (relPath: string, content: string): void => {
+        const full = path.join(root, relPath);
+        mkdirSync(path.dirname(full), { recursive: true });
+        writeFileSync(full, content, "utf8");
+      };
+      const makeRule = (title: string, strength: string, when: string): string =>
+        [
+          `## ${title}`,
+          "",
+          `**${strength}:** ${title} sentence.`,
+          "",
+          `**When:** ${when}`,
+          "",
+          `Bad: Breaking ${title.toLowerCase()}.`,
+          `Good: Following ${title.toLowerCase()}.`,
+          "",
+        ].join("\n");
+
+      const secondCoreRule = makeRule("Check the boundary", "Default", "Crossing layers.");
+      const invariantRule = makeRule("Guard the invariant", "Law", "Designing state.");
+      const testsRule = makeRule("Prove the behaviour", "Law", "Writing tests.");
+      const backendRule = makeRule("Keep backend clean", "Law", "Building server code.");
+      const backendToolingRule = makeRule("Pin server tool", "Law", "Configuring server tools.");
+      const frontendRule = makeRule("Keep ui clear", "Law", "Building UI.");
+
+      write(
+        "skills/meridian/references/rules-core.list",
+        ["core/keep-it-simple.md", "core/check-the-boundary.md", ""].join("\n"),
+      );
+      write("skills/meridian/references/rules/core/check-the-boundary.md", secondCoreRule);
+      write(
+        "skills/meridian/references/rules-invariants.list",
+        "invariants/guard-the-invariant.md\n",
+      );
+      write("skills/meridian/references/rules/invariants/guard-the-invariant.md", invariantRule);
+      write("skills/meridian/references/rules-tests.list", "tests/prove-the-behaviour.md\n");
+      write("skills/meridian/references/rules/tests/prove-the-behaviour.md", testsRule);
+      write("skills/meridian/references/rules-backend.list", "backend/keep-backend-clean.md\n");
+      write("skills/meridian/references/rules/backend/keep-backend-clean.md", backendRule);
+      write("skills/meridian/references/rules-backend-tooling.list", "tools/pin-server-tool.md\n");
+      write("skills/meridian/references/rules/tools/pin-server-tool.md", backendToolingRule);
+      write("skills/meridian/references/rules-frontend.list", "frontend/keep-ui-clear.md\n");
+      write("skills/meridian/references/rules/frontend/keep-ui-clear.md", frontendRule);
+      write("skills/go/roles/roles.list", "role critic tests critic/head\n");
+      write("skills/go/roles/critic/head.md", "# Critic\n\nCheck tests.\n");
+    });
+
+    try {
+      const makeRule = (title: string, strength: string, when: string): string =>
+        [
+          `## ${title}`,
+          "",
+          `**${strength}:** ${title} sentence.`,
+          "",
+          `**When:** ${when}`,
+          "",
+          `Bad: Breaking ${title.toLowerCase()}.`,
+          `Good: Following ${title.toLowerCase()}.`,
+          "",
+        ].join("\n");
+      const secondCoreRule = makeRule("Check the boundary", "Default", "Crossing layers.");
+      const testsRule = makeRule("Prove the behaviour", "Law", "Writing tests.");
+      const backendRule = makeRule("Keep backend clean", "Law", "Building server code.");
+      const frontendRule = makeRule("Keep ui clear", "Law", "Building UI.");
+
+      const indexLines = (markdown: string): string[] =>
+        markdown.split("\n").filter((line) => line.startsWith("- **"));
+
+      const result = buildRoles(dir);
+      assert.equal(result.exitCode, 0, result.errors.join("\n"));
+
+      // Standalone indexes hold all Laws for their scope in exact order with full sentences.
+      const standaloneCore = readFileSync(
+        path.join(dir, "skills/meridian/references/rules/core/laws.md"),
+        "utf8",
+      );
+      assert.deepEqual(indexLines(standaloneCore), [
+        "- **Keep it simple.** Keep the rule simple. [`core/keep-it-simple.md`]",
+        "- **Guard the invariant.** Guard the invariant sentence. [`invariants/guard-the-invariant.md`]",
+        "- **Prove the behaviour.** Prove the behaviour sentence. [`tests/prove-the-behaviour.md`]",
+      ]);
+      assert.match(standaloneCore, /A Law beats any spec or plan Decision/);
+
+      const standaloneBackend = readFileSync(
+        path.join(dir, "skills/meridian/references/rules/core/backend-laws.md"),
+        "utf8",
+      );
+      assert.deepEqual(indexLines(standaloneBackend), [
+        "- **Keep backend clean.** Keep backend clean sentence. [`backend/keep-backend-clean.md`]",
+        "- **Pin server tool.** Pin server tool sentence. [`tools/pin-server-tool.md`]",
+      ]);
+
+      const standaloneFrontend = readFileSync(
+        path.join(dir, "skills/meridian/references/rules/core/frontend-laws.md"),
+        "utf8",
+      );
+      assert.deepEqual(indexLines(standaloneFrontend), [
+        "- **Keep ui clear.** Keep ui clear sentence. [`frontend/keep-ui-clear.md`]",
+      ]);
+
+      // Core reading file: external Law index + precedence, then both local rules in exact order through end marker.
+      const rulesCore = readFileSync(
+        path.join(dir, "skills/meridian/references/rules-core.md"),
+        "utf8",
+      );
+      const coreFirstLocal = "<!-- rule: core/keep-it-simple.md -->\n";
+      const coreParts = rulesCore.split(coreFirstLocal);
+      assert.equal(coreParts.length, 2, "core/keep-it-simple.md marker must appear exactly once");
+      assert.match(coreParts[0] ?? "", /<!-- rule: core\/laws\.md -->\n## Laws\n/);
+      assert.deepEqual(indexLines(coreParts[0] ?? ""), [
+        "- **Guard the invariant.** Guard the invariant sentence. [`invariants/guard-the-invariant.md`]",
+        "- **Prove the behaviour.** Prove the behaviour sentence. [`tests/prove-the-behaviour.md`]",
+      ]);
+      assert.match(coreParts[0] ?? "", /A Law beats any spec or plan Decision/);
+      assert.equal(
+        coreParts[1],
+        `${VALID_RULE}<!-- rule: core/check-the-boundary.md -->\n${secondCoreRule}<!-- end of meridian/references/rules-core.md -->\n`,
+      );
+
+      // Backend reading file: external backend-tooling Law in index, then local backend Law in full through end marker.
+      const rulesBackend = readFileSync(
+        path.join(dir, "skills/meridian/references/rules-backend.md"),
+        "utf8",
+      );
+      const backendFirstLocal = "<!-- rule: backend/keep-backend-clean.md -->\n";
+      const backendParts = rulesBackend.split(backendFirstLocal);
+      assert.equal(
+        backendParts.length,
+        2,
+        "backend/keep-backend-clean.md marker must appear exactly once",
+      );
+      assert.match(
+        backendParts[0] ?? "",
+        /<!-- rule: core\/backend-laws\.md -->\n## Backend Laws\n/,
+      );
+      assert.deepEqual(indexLines(backendParts[0] ?? ""), [
+        "- **Pin server tool.** Pin server tool sentence. [`tools/pin-server-tool.md`]",
+      ]);
+      assert.equal(
+        backendParts[1],
+        `${backendRule}<!-- end of meridian/references/rules-backend.md -->\n`,
+      );
+
+      // Frontend reading file: empty index section omitted completely, local rule in full through end marker.
+      const rulesFrontend = readFileSync(
+        path.join(dir, "skills/meridian/references/rules-frontend.md"),
+        "utf8",
+      );
+      assert.doesNotMatch(rulesFrontend, /<!-- rule: core\/frontend-laws\.md -->/);
+      assert.doesNotMatch(rulesFrontend, /## Frontend Laws/);
+      const frontendParts = rulesFrontend.split("<!-- rule: frontend/keep-ui-clear.md -->\n");
+      assert.equal(frontendParts.length, 2, "frontend/keep-ui-clear.md marker must appear once");
+      assert.equal(
+        frontendParts[1],
+        `${frontendRule}<!-- end of meridian/references/rules-frontend.md -->\n`,
+      );
+
+      // Role reading only tests: critic.md lists only rules-tests.md, and rules-tests.md carries the full Law body.
+      const goCritic = readFileSync(path.join(dir, "skills/go/references/critic.md"), "utf8");
+      assert.deepEqual(goCritic.match(/- `rules-[a-z-]+\.md`/g), ["- `rules-tests.md`"]);
+      const goTests = readFileSync(path.join(dir, "skills/go/references/rules-tests.md"), "utf8");
+      assert.doesNotMatch(goTests, /<!-- rule: core\/laws\.md -->/);
+      const goTestsParts = goTests.split("<!-- rule: tests/prove-the-behaviour.md -->\n");
+      assert.equal(goTestsParts.length, 2, "tests/prove-the-behaviour.md marker must appear once");
+      assert.equal(goTestsParts[1], `${testsRule}<!-- end of go/references/rules-tests.md -->\n`);
+
+      // Changing a rule's strength updates index membership on rebuild.
+      writeFileSync(
+        path.join(dir, "skills/meridian/references/rules/tools/pin-server-tool.md"),
+        makeRule("Pin server tool", "Default", "Configuring server tools."),
+        "utf8",
+      );
+      const rebuilt = buildRoles(dir);
+      assert.equal(rebuilt.exitCode, 0, rebuilt.errors.join("\n"));
+      const updatedBackendIndex = readFileSync(
+        path.join(dir, "skills/meridian/references/rules/core/backend-laws.md"),
+        "utf8",
+      );
+      assert.deepEqual(indexLines(updatedBackendIndex), [
+        "- **Keep backend clean.** Keep backend clean sentence. [`backend/keep-backend-clean.md`]",
+      ]);
+      const updatedBackendReading = readFileSync(
+        path.join(dir, "skills/meridian/references/rules-backend.md"),
+        "utf8",
+      );
+      assert.doesNotMatch(updatedBackendReading, /<!-- rule: core\/backend-laws\.md -->/);
+      assert.equal(
+        updatedBackendReading.split(backendFirstLocal)[1],
+        `${backendRule}<!-- end of meridian/references/rules-backend.md -->\n`,
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("rejects listing a generated Law index in a rules-*.list file", () => {
+    const { dir, cleanup } = createSyntheticRepo((root) => {
+      writeFileSync(
+        path.join(root, "skills/meridian/references/rules-core.list"),
+        "core/laws.md\ncore/keep-it-simple.md\n",
+      );
+    });
+    try {
+      const result = buildRoles(dir);
+      assert.equal(result.exitCode, 1);
+      assert.ok(
+        result.errors.some((e) =>
+          e.includes("core/laws.md: in 1 lists; this index file is generated"),
         ),
         result.errors.join("\n"),
       );

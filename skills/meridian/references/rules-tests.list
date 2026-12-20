@@ -4,12 +4,10 @@ tests/use-real-dependencies-first-fakes-second-mocks-last.md
 tests/test-through-the-real-boundary-when-you-can.md
 tests/match-the-test-level-to-the-failure-risk.md
 tests/test-pure-code-directly.md
+tests/use-property-testing-on-pure-domain-cores.md
 tests/test-an-adapter-directly-only-when-it-has-behaviour.md
 tests/enforce-module-boundaries-with-a-check-that-runs.md
 tests/give-every-different-outcome-a-test.md
-tests/add-a-test-only-for-behaviour-nothing-else-proves.md
-tests/extend-an-existing-test-before-writing-a-new-one.md
-tests/delete-a-test-your-change-makes-redundant.md
 tests/never-pin-wording-styling-or-layout-in-a-test.md
 tests/write-every-check-so-it-can-fail.md
 tests/assert-the-intended-behaviour-not-todays-gap.md
@@ -23,7 +21,6 @@ tests/type-a-stand-in-response-against-the-generated-api-types.md
 tests/reach-a-fakes-failures-through-trigger-values.md
 tests/keep-end-to-end-journeys-simple-and-stable.md
 tests/coordinate-concurrency-tests-without-sleeps.md
-tests/assert-the-durable-outcome-of-a-race.md
 tests/keep-frontend-tests-in-a-top-level-tests-folder.md
 tests/keep-typescript-package-tests-at-the-package-root.md
 tests/keep-dotnet-tests-in-a-sibling-tests-project.md

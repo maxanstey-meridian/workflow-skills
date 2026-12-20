@@ -1,8 +1,8 @@
 ## Dispatch domain events in process without a queue
 
-**Default:** A domain event is an in-memory fact produced by a domain decision; collect and dispatch it explicitly in process, and add durable messaging only when the required consistency crosses the process boundary.
+**Default:** A domain event is an in-memory fact produced by a domain decision; collect and dispatch it explicitly in process, and add durable messaging only for obligations that must survive a process crash or cross a process boundary.
 
 **When:** .NET and TypeScript backends.
 
-Bad: `FormPublished` sent through a message broker to a handler in the same process.
-Good: The use case collecting the event and calling the handler directly.
+Bad: `FormPublished` sent through a message broker to an in-process projection handler, or a crash-sensitive post-commit notification dispatched only in memory.
+Good: The use case collecting `FormPublished` and calling the in-process handler directly, while writing durable cross-process or crash-surviving obligations via an outbox and queue.

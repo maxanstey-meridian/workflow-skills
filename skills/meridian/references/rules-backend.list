@@ -1,5 +1,4 @@
 # Server code, scripts, docs, and configuration.
-core/backend-laws.md
 backend/build-one-modular-monolith-first.md
 backend/give-each-product-capability-its-own-module.md
 backend/add-layers-inside-a-module-only-when-earned.md
@@ -17,8 +16,6 @@ backend/never-reach-into-another-modules-internals.md
 backend/integrate-modules-through-a-port-contract-or-kernel.md
 backend/run-module-dependencies-one-way.md
 backend/depend-only-on-a-module-yours-cannot-keep-its-rules-without.md
-backend/name-neither-module-when-neither-needs-the-other.md
-backend/merge-two-modules-that-each-need-the-other.md
 backend/judge-which-module-needs-which-from-the-domain-first.md
 backend/write-each-module-dependency-down-as-a-claim.md
 backend/close-published-contracts-over-published-types.md
@@ -39,12 +36,13 @@ backend/send-client-facing-rules-on-the-read-model.md
 backend/declare-command-and-result-beside-the-use-case.md
 backend/declare-executeasync-on-every-use-case-class.md
 backend/give-every-use-case-a-top-level-cancellation-token.md
-backend/pass-cancellation-from-transport-to-every-adapter.md
+backend/pass-cancellation-from-transport-until-durable-acceptance.md
 backend/return-declared-failures-and-throw-undeclared-ones.md
 backend/return-domain-outcomes-as-closed-domain-types.md
 backend/map-a-refusal-to-its-failure-in-one-place.md
 backend/use-one-error-envelope-for-every-declared-failure.md
 backend/apply-the-authorization-policy-at-the-endpoint.md
+backend/separate-action-permission-from-disclosure.md
 backend/sign-the-dev-user-in-with-a-development-handler.md
 backend/validate-at-the-layer-that-owns-the-contract.md
 backend/give-every-validator-an-explicit-error-code.md
@@ -52,13 +50,13 @@ backend/keep-entity-mapping-in-the-owning-module.md
 backend/treat-an-expected-constraint-conflict-as-an-outcome.md
 backend/dispatch-domain-events-in-process-without-a-queue.md
 backend/put-timeouts-and-retries-at-infrastructure-boundaries.md
-backend/keep-transport-retry-settings-apart-from-business-compensation.md
 backend/read-time-only-from-the-injected-clock.md
 backend/record-telemetry-in-the-layer-that-owns-it.md
 backend/never-use-a-static-logger.md
 backend/never-branch-business-behaviour-on-telemetry.md
 backend/inject-ilogger-directly-without-a-logging-facade.md
 backend/apply-tenant-and-ownership-filters-on-the-server.md
+backend/separate-tenant-scope-actor-and-authority.md
 backend/bring-secrets-in-through-validated-configuration.md
 backend/audit-security-outcomes-without-sensitive-data.md
 backend/evolve-schemas-and-contracts-by-expand-and-contract.md
@@ -73,7 +71,5 @@ backend/read-environment-only-in-the-config-owner.md
 backend/query-existence-without-loading-the-entity.md
 backend/register-use-cases-scoped-and-caches-singleton.md
 backend/run-scheduled-work-off-peak.md
-backend/spread-scheduled-jobs-by-a-stable-hash.md
-backend/name-each-jobs-time-as-a-commented-constant.md
 tests/run-adapter-tests-on-the-production-database-engine.md
 tests/fake-the-port-never-the-database.md

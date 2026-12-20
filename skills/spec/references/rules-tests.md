@@ -20,12 +20,12 @@ Good: The real use case with an in-memory fake repository and one substitute for
 <!-- rule: tests/test-through-the-real-boundary-when-you-can.md -->
 ## Test through the real boundary when you can
 
-**Default:** Test cross-boundary behaviour through the real wiring and flow rather than an isolated unit with mocked wiring.
+**Default:** Test cross-boundary behaviour through the real wiring and flow rather than an isolated unit with mocked wiring, and establish cross-module prerequisites through the owning module's real flow rather than seeding internal tables that bypass its invariants.
 
-**When:** Behaviour spanning a use case and its adapters, or a page and its composables.
+**When:** Behaviour spanning a use case and its adapters, a page and its composables, or one module depending on another module's accepted state. An application entry point or owner-supplied flow helper is fine when HTTP is incidental; for recovery or race tests, create the reachable baseline normally and inject only the exceptional state unreachable through the API.
 
-Bad: A controller test mocking the use case plus a use-case test mocking the repository.
-Good: One test posting to the real host and reading the row back.
+Bad: A controller test mocking the use case, or an integration test inserting a raw published-definition row into another module's table to skip its publish validator.
+Good: One test driving setup through the owning module's publish flow (or host API), exercising the real boundary, and reading the durable outcome back.
 <!-- rule: tests/match-the-test-level-to-the-failure-risk.md -->
 ## Match the test level to the failure risk
 
@@ -44,6 +44,15 @@ Good: A unit test of the pure discount function.
 
 Bad: a page mounted with half the app to check a label mapping.
 Good: the mapping in `logic/` called with three inputs.
+<!-- rule: tests/use-property-testing-on-pure-domain-cores.md -->
+## Use property testing on pure domain cores
+
+**Default:** When a pure domain rule, interval calculation, compatibility checker, or reconciliation planner must hold across a large input space, test it with generated properties or stateful sequences against a simple independent expectation in bounded, deterministic CI runs.
+
+**When:** Pure algorithmic cores, calendar or interval math, directional compatibility, and pure planners after `tests/test-pure-code-directly.md`. Exhaust small finite tables directly rather than generating them, pin seeds and case counts for repeatable CI runs, keep concrete examples that communicate policy, and keep real adapter tests for database locks, isolation, and transport guarantees.
+
+Bad: Testing an interval peak-occupancy sweep with three hand-picked examples while missing touching boundaries, nested intervals, and simultaneous arrivals and departures.
+Good: Comparing the sweep against a simple tick-by-tick reference expectation over bounded generated intervals with a pinned CI seed, alongside a few named policy examples.
 <!-- rule: tests/test-an-adapter-directly-only-when-it-has-behaviour.md -->
 ## Test an adapter directly only when it has behaviour
 
@@ -67,39 +76,12 @@ Links: [Plumb](https://github.com/maxanstey-meridian/plumb)
 <!-- rule: tests/give-every-different-outcome-a-test.md -->
 ## Give every different outcome a test
 
-**Default:** Test every materially different outcome at the cheapest honest level; multiple branches yielding one outcome don't each need a test, and wiring tests don't cover the use case behind them.
+**Default:** Prove every materially different outcome once at the cheapest honest level — extending an existing test before adding a new one, avoiding duplicate assertions across layers, and deleting tests your change makes redundant only after confirming no unique regression case is lost.
 
-**When:** Any change adding behaviour.
+**When:** Any change adding, moving, or replacing tested behaviour. Multiple branches yielding one outcome do not each need a separate test, and wiring tests do not cover the use case behind them.
 
-Bad: A new endpoint with only a happy-path test.
-Good: Tests covering the endpoint's 404, 422, and success outcomes.
-<!-- rule: tests/add-a-test-only-for-behaviour-nothing-else-proves.md -->
-## Add a test only for behaviour nothing else proves
-
-**Default:** A test earns its place by proving behaviour no other test proves, at the cheapest level that proves it.
-
-**When:** Before adding a test.
-
-Bad: a second end-to-end test that repeats a use case test's assertions through the browser.
-Good: no new test, because the use case test already proves it.
-<!-- rule: tests/extend-an-existing-test-before-writing-a-new-one.md -->
-## Extend an existing test before writing a new one
-
-**Default:** Extend an existing test before writing a new one for new behaviour.
-
-**When:** Adding a test for new behaviour.
-
-Bad: a new test file that repeats forty lines of setup to assert one more field.
-Good: one more assertion in the existing test.
-<!-- rule: tests/delete-a-test-your-change-makes-redundant.md -->
-## Delete a test your change makes redundant
-
-**Default:** A change that makes a test redundant deletes that test in the same change.
-
-**When:** Any change that moves or replaces tested behaviour.
-
-Bad: a unit test left behind for a helper the change inlined.
-Good: the helper's test deleted in the same commit as the inlining.
+Bad: A new endpoint with only a happy-path test, a browser test repeating a use-case test's assertions, a new file copying 40 lines of setup for one extra field, or leaving behind a unit test for an inlined helper.
+Good: Extending the existing suite to cover 404, 422, and success at the cheapest honest level, and deleting truly redundant tests in the same change once unique regression coverage is verified elsewhere.
 <!-- rule: tests/never-pin-wording-styling-or-layout-in-a-test.md -->
 ## Never pin wording, styling, or layout in a test
 
@@ -112,12 +94,12 @@ Good: `expect(page.getByRole("alert")).toBeVisible()`
 <!-- rule: tests/write-every-check-so-it-can-fail.md -->
 ## Write every check so it can fail
 
-**Law:** Compare a check's result with something the code under test did not produce; a check that cannot fail is a defect.
+**Law:** Assert against an independent expectation or a relationship a plausible defect can violate; a check that cannot fail is a defect.
 
-**When:** Every assertion, in any test or CI check.
+**When:** Every assertion, in any test or CI check. Comparing a stored value with itself (`const out = format(x); expect(out).toBe(out)`) can never fail; algebraic properties such as idempotence (`normalise(normalise(x)) === normalise(x)`) are valid because a second pass altering the result breaks them.
 
-Bad: `expect(format(x)).toBe(format(x))`
-Good: `expect(format(new Date("2026-01-05"))).toBe("5 January 2026")`
+Bad: `const out = format(x); expect(out).toBe(out)`
+Good: `expect(format(new Date("2026-01-05"))).toBe("5 January 2026")`, or an idempotence check `expect(normalise(normalise(x))).toEqual(normalise(x))`
 <!-- rule: tests/assert-the-intended-behaviour-not-todays-gap.md -->
 ## Assert the intended behaviour, not today's gap
 
@@ -130,12 +112,12 @@ Good: `expect(total).toBe(100)`, with the red result reported.
 <!-- rule: tests/mark-an-unfixed-gap-as-an-expected-failure.md -->
 ## Mark an unfixed gap as an expected failure
 
-**Default:** When a test hits a reported unfixed gap, mark it as an expected failure naming that work — never skip it — so the suite goes red when the gap is fixed and the mark gets removed.
+**Default:** When a test hits a reported unfixed gap, allow only the identified tracked failure to count as expected (never skip it) so unrelated failures and unexpected passes still fail the suite; leave the test red if the framework cannot distinguish them.
 
-**When:** Tests asserting intended behaviour not yet met (Playwright: `test.fail()`; other frameworks: their expected-failure mark).
+**When:** Tests asserting intended behaviour not yet met. Blanket marks such as Playwright's `test.fail()` swallow an unrelated setup failure (e.g. a broken login) as a passing expected failure.
 
-Bad: `test.skip("rounds half up", async () => { … })`
-Good: `test.fail("rounds half up (issue 412)", async () => { … })`
+Bad: `test.skip("rounds half up", ...)` or a blanket `test.fail(...)` that passes when setup throws before the rounding assertion.
+Good: A scoped expected-failure mark that matches only the tracked failure (e.g. `@pytest.mark.xfail(reason="issue 412", raises=RoundingMismatchError, strict=True)` when only the tracked mismatch raises `RoundingMismatchError`), or leaving the test red when the runner cannot isolate the tracked failure.
 <!-- rule: tests/count-a-fake-as-coverage-only-above-the-port.md -->
 ## Count a fake as coverage only above the port
 
@@ -148,12 +130,12 @@ Good: Counting that test as use-case coverage, plus an integration test on the r
 <!-- rule: tests/run-one-behaviour-suite-against-fake-and-real-adapter.md -->
 ## Run one behaviour suite against fake and real adapter
 
-**Default:** Where a fake could drift from the real adapter, run one shared behaviour suite against the fake and every real adapter.
+**Default:** Where a fake could drift from the real adapter, run one shared behaviour suite against the fake and every real adapter; for third-party APIs that cannot run live in normal CI, pair shared caller-visible expectations with sanitised, representative wire fixtures exercised through the real adapter's protocol boundary and opt-in sandbox checks where feasible.
 
-**When:** Any port with both a hand-written fake and a real adapter whose behaviour matters to callers.
+**When:** Any port with both a hand-written fake and a real adapter whose behaviour matters to callers. State honestly what was exercised — a missing sandbox never turns a port fake into provider evidence.
 
-Bad: Testing `InMemoryFormRepository` on its own.
-Good: Running one `FormRepositoryBehaviourTests` suite against both `InMemoryFormRepository` and `EfFormRepository`.
+Bad: Testing `InMemoryFormRepository` on its own, or claiming an external storage fake proves real provider throttling without exercising the real adapter on representative wire responses.
+Good: Running `FormRepositoryBehaviourTests` against both `InMemoryFormRepository` and `EfFormRepository`, and proving the same storage-throttling outcome against both the fake and the real adapter fed a sanitised 429 response alongside an opt-in sandbox smoke check.
 <!-- rule: tests/name-a-double-for-what-it-is.md -->
 ## Name a double for what it is
 
@@ -211,21 +193,12 @@ Good: `await page.getByRole("button", { name: "Save" }).click()`
 <!-- rule: tests/coordinate-concurrency-tests-without-sleeps.md -->
 ## Coordinate concurrency tests without sleeps
 
-**Default:** Drive concurrency-test actors in a fixed order using barriers, hooks, or controlled transactions — never timing sleeps.
+**Default:** Drive concurrency-test actors in a fixed order with barriers, hooks, or controlled transactions (never timing sleeps) against the real arbitrating boundary (DB, queue, or workflow engine), and assert durable outcomes for winners, losers, retries, and conflicts rather than mock calls.
 
-**When:** Interleaving tests proving an invariant.
+**When:** Any interleaving or race test proving an invariant.
 
-Bad: Two tasks started with `Task.Delay(50)` between them.
-Good: Holding the first transaction at a barrier until the second has read.
-<!-- rule: tests/assert-the-durable-outcome-of-a-race.md -->
-## Assert the durable outcome of a race
-
-**Default:** Run concurrency tests at the real arbitrating boundary (DB, queue, or workflow engine) and assert durable outcomes for winner, loser, retries, and conflicts — not mock method calls.
-
-**When:** Any interleaving test proving an invariant.
-
-Bad: `lock.Received(1).Acquire()`
-Good: One row in the table, and the second caller receives `Conflict`.
+Bad: Two tasks started with `Task.Delay(50)` between them, or asserting `lock.Received(1).Acquire()`.
+Good: Holding the first transaction at a barrier against the real DB until the second has read, then asserting one persisted row and `Conflict` for the loser (plus retry outcomes where applicable).
 <!-- rule: tests/keep-frontend-tests-in-a-top-level-tests-folder.md -->
 ## Keep frontend tests in a top-level tests folder
 

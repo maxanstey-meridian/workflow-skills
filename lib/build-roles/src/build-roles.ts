@@ -13,22 +13,30 @@ export type BuildRolesResult = {
   written: string[];
 };
 
-const INDEX_LISTED = new Set(["core/laws.md", "core/backend-laws.md", "core/frontend-laws.md"]);
-
-const INDEX_UNLISTED = new Set([
+const INDEX_FILES = new Set([
+  "core/laws.md",
+  "core/backend-laws.md",
+  "core/frontend-laws.md",
   "core/defaults.md",
   "core/backend-defaults.md",
   "core/frontend-defaults.md",
   "core/preferences.md",
 ]);
 
-const EXEMPT = new Set([...INDEX_LISTED, ...INDEX_UNLISTED, "core/rule-strength.md"]);
+const EXEMPT = new Set([...INDEX_FILES, "core/rule-strength.md"]);
 
 type IndexSpec = {
   rulePath: string;
   heading: string;
   strength: string;
   lists: readonly string[];
+  readingFile?: string;
+};
+
+type IndexEntry = {
+  listName: string;
+  rule: string;
+  line: string;
 };
 
 const INDEX_SPECS: readonly IndexSpec[] = [
@@ -37,18 +45,21 @@ const INDEX_SPECS: readonly IndexSpec[] = [
     heading: "## Laws",
     strength: "Law",
     lists: ["core", "invariants", "tests"],
+    readingFile: "core",
   },
   {
     rulePath: "core/backend-laws.md",
     heading: "## Backend Laws",
     strength: "Law",
     lists: ["backend", "backend-tooling"],
+    readingFile: "backend",
   },
   {
     rulePath: "core/frontend-laws.md",
     heading: "## Frontend Laws",
     strength: "Law",
     lists: ["frontend"],
+    readingFile: "frontend",
   },
   {
     rulePath: "core/defaults.md",
@@ -374,8 +385,7 @@ export const buildRoles = (repoDir: string): BuildRolesResult => {
     }
   }
 
-  // Write the seven index files under rules/core/ from each rule's strength line.
-  for (const spec of INDEX_SPECS) {
+  const formatIndexBody = (spec: IndexSpec, entries: readonly IndexEntry[]): string => {
     const lines: string[] = [
       spec.heading,
       "",
@@ -384,7 +394,26 @@ export const buildRoles = (repoDir: string): BuildRolesResult => {
       "Each line is one rule: its title, its one sentence, and the file that holds it.",
       "",
     ];
-    let count = 0;
+    if (entries.length === 0) {
+      lines.push("- none");
+    } else {
+      for (const entry of entries) {
+        lines.push(entry.line);
+      }
+    }
+    if (spec.rulePath === "core/laws.md") {
+      lines.push(
+        "",
+        "A Law beats any spec or plan Decision: when a design and a Law conflict, the design changes, and a Decision that breaks one is a defect, not a choice.",
+      );
+    }
+    return `${lines.join("\n")}\n`;
+  };
+
+  // Collect ordered entries and write the seven standalone index files under rules/core/.
+  const indexEntriesBySpec = new Map<IndexSpec, IndexEntry[]>();
+  for (const spec of INDEX_SPECS) {
+    const entries: IndexEntry[] = [];
     for (const listName of spec.lists) {
       for (const rule of readList(listsDir, listName)) {
         if (EXEMPT.has(rule)) {
@@ -408,23 +437,18 @@ export const buildRoles = (repoDir: string): BuildRolesResult => {
         if (!/[.!?:;]$/.test(title)) {
           title = `${title}.`;
         }
-        lines.push(`- **${title}** ${third.slice(strengthPrefix.length)} [\`${rule}\`]`);
-        count += 1;
+        entries.push({
+          listName,
+          rule,
+          line: `- **${title}** ${third.slice(strengthPrefix.length)} [\`${rule}\`]`,
+        });
       }
     }
-    if (count === 0) {
-      lines.push("- none");
-    }
-    if (spec.rulePath === "core/laws.md") {
-      lines.push(
-        "",
-        "A Law beats any spec or plan Decision: when a design and a Law conflict, the design changes, and a Decision that breaks one is a defect, not a choice.",
-      );
-    }
-    writeIfChanged(path.join(rulesDir, spec.rulePath), `${lines.join("\n")}\n`, written);
+    indexEntriesBySpec.set(spec, entries);
+    writeIfChanged(path.join(rulesDir, spec.rulePath), formatIndexBody(spec, entries), written);
   }
 
-  // Every rule is in exactly one list (an unlisted index file: in none), and follows the rule format.
+  // Every rule is in exactly one list (an index file: in none), and follows the rule format.
   const listCounts = new Map<string, number>();
   for (const name of listNames) {
     for (const rule of readList(listsDir, name)) {
@@ -442,7 +466,7 @@ export const buildRoles = (repoDir: string): BuildRolesResult => {
         continue;
       }
       const rule = `${folder}/${entry}`;
-      const want = INDEX_UNLISTED.has(rule) ? 0 : 1;
+      const want = INDEX_FILES.has(rule) ? 0 : 1;
       const count = listCounts.get(rule) ?? 0;
       if (count !== want) {
         if (want === 0) {
@@ -479,9 +503,22 @@ export const buildRoles = (repoDir: string): BuildRolesResult => {
   const buildRulesFile = (routine: string, name: string): void => {
     const outPath = path.join(skillsDir, routine, "references", `rules-${name}.md`);
     const rules = readList(listsDir, name);
+    const localRules = new Set(rules);
     const chunks: string[] = [
       `${GENERATED_STAMP} from skills/meridian/references/rules-${name}.list. Edit the rules under skills/meridian/references/rules/ or the list, then rebuild; do not edit this file. -->\n`,
     ];
+    for (const spec of INDEX_SPECS) {
+      if (spec.readingFile !== name) {
+        continue;
+      }
+      const externalEntries = (indexEntriesBySpec.get(spec) ?? []).filter(
+        (entry) => entry.listName !== name && !localRules.has(entry.rule),
+      );
+      if (externalEntries.length > 0) {
+        chunks.push(`<!-- rule: ${spec.rulePath} -->\n`);
+        chunks.push(formatIndexBody(spec, externalEntries));
+      }
+    }
     for (const rule of rules) {
       chunks.push(`<!-- rule: ${rule} -->\n`);
       const fullPath = path.join(rulesDir, rule);
