@@ -1,8 +1,8 @@
 ## Keep the state change out of the decider
 
-**Default:** Keep state construction out of the shared eligibility decider (`Refusal` and `Available`); when a transition has rule-governed state changes or owed external obligations, put eligibility (calling `Refusal` once if a decider exists) and transition planning (resulting domain state plus distinct owed obligations) in an immutable domain transition, leaving ordinary non-rule updates in the use case.
+**Default:** Keep the decider focused on eligibility, let a pure domain transition determine what must change, and let the use case perform the I/O.
 
-**When:** Writing a lifecycle decider or domain transition alongside `invariants/give-a-guarded-lifecycle-one-pure-decider.md`. Even a single changed field belongs in the domain transition when setting it carries a business rule (such as starting retention); keep persistence shapes out of Domain and omit obligation lists for ordinary assignments.
+**When:** A business rule determines the consequences of an action. Check eligibility once through the shared decider where one exists (`invariants/give-a-guarded-lifecycle-one-pure-decider.md`). Return the new immutable state on success. Include a separate obligation only if the caller would otherwise have to reconstruct a business decision. Leave routine assignments and unconditional work in the use case.
 
-Bad: `BookingLifecycle.Apply(booking, action)` mixing state construction into the eligibility decider, or two cancellation use cases each checking `Refusal` and manually setting `Status`, `CancelledAt`, and `RetentionStartedAt`.
-Good: The read model listing `Available` actions, while `booking.Cancel(…)` calls `BookingLifecycle.Refusal(…)` once for cancellation and returns either a refusal or the updated `Booking` (with retention started) plus any distinct owed obligations for Application to persist and execute.
+Bad: Each caller checks eligibility, calculates the new balance, and decides whether a limit crossing requires a warning.
+Good: The transition checks eligibility once and returns a refusal or the new balance with any required warning. The use case saves the balance and sends the warning.

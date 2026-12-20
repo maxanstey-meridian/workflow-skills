@@ -1,8 +1,8 @@
 ## Add a type to enforce an invariant only when it earns its place
 
-**Default:** Add a new type for an invariant only when it shrinks representable states, centralises a legal transition, or owns a real consistency boundary.
+**Default:** Add a type for an invariant only when it rules out invalid states, centralises a legal transition, or owns a consistency boundary.
 
-**When:** Deciding whether to add a type while enforcing an invariant.
+**When:** Modelling an invariant. If two types represent the same fact, weigh what each protects against the cost of mapping and keeping them in sync.
 
-Bad: A `PublishedFormId` wrapper holding the same string as `FormId` and ruling nothing out.
-Good: A `PublishedForm` type with no edit operation, making an edited published form unrepresentable.
+Bad: Adding a `PublishedFormId` wrapper that rules nothing out, or duplicating a validated range into a second unchecked type that must be kept in sync.
+Good: Adding a `PublishedForm` (with no edit operation) or validated `DateRange` type that makes invalid states unrepresentable, and passing it directly.
