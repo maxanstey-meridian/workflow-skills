@@ -218,12 +218,12 @@ Links: [Rivet README](https://github.com/maxanstey-meridian/rivet#readme), [cont
 <!-- rule: rivet/keep-a-rivet-contract-to-routes-and-definitions.md -->
 ## Keep a Rivet contract to routes and definitions
 
-**Tooling:** Keep `[RivetContract]` static classes to `const string` route constants and `static readonly RouteDefinition…` fields from `Define` — no methods, properties, instance state, or domain/application code.
+**Tooling:** Keep `[RivetContract]` static classes to `const string` route constants and `static readonly` `RouteDefinition…` or `RouteGroup` fields from `Define` — no methods, properties, instance state, or domain/application code.
 
 **When:** .NET Rivet APIs (Rivet is the typed HTTP edge, not application architecture).
 
 Bad: A contract class with a `Validate(request)` helper method.
-Good: Route constants and `Define` fields in the contract; `Validate` in the use case.
+Good: Route constants, `RouteGroup` fields, and `Define`/group route fields in the contract; `Validate` in the use case.
 
 Links: [contracts guide](https://maxanstey-meridian.github.io/rivet/guides/contracts)
 <!-- rule: rivet/take-every-route-from-the-contract.md -->
