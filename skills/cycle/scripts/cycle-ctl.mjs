@@ -279,7 +279,10 @@ none`);else{let o=t.commits.map(s=>{let a=`- **\`${s.sha}\`** \`${s.subject}\``;
 ${c.join(`
 `)}`});e.push(`## What changed
 ${o.join(`
-`)}`)}let r=t.specStatus.status!=="none",i=[r?wC(t.pieces):"- **Pieces:** (none without a spec)",r?OS(t.decisions):"- **Decisions:** (none without a spec)",`- **Gate:** ${t.gate}`,PS(t.checked),zS(t.notChecked)];t.mutation!==void 0&&i.push(`- **Mutation:** ${t.mutation}`),e.push(`## Verification
+`)}`)}let r=t.specStatus.status!=="none",i=[r?wC(t.pieces):"- **Pieces:** (none without a spec)",r?OS(t.decisions):"- **Decisions:** (none without a spec)",`- **Gate:** ${t.gate}`,PS(t.checked),zS(t.notChecked)];t.mutation!==void 0&&(t.mutation.includes(`
+`)?i.push(`
+### Mutation
+${t.mutation}`):i.push(`- **Mutation:** ${t.mutation}`)),e.push(`## Verification
 ${i.join(`
 `)}`),t.parked.length>0&&e.push(NS(t.parked));let n=r&&t.builtPieces.length>0?t.builtPieces.join(", "):"none";return e.push(`---
 **Built pieces:** ${n}

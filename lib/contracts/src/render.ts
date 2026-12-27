@@ -323,7 +323,11 @@ export const renderCycleAudit = (audit: CycleAuditReport): string => {
     renderNotCheckedRuns(audit.notChecked),
   ];
   if (audit.mutation !== undefined) {
-    verificationLines.push(`- **Mutation:** ${audit.mutation}`);
+    if (audit.mutation.includes("\n")) {
+      verificationLines.push(`\n### Mutation\n${audit.mutation}`);
+    } else {
+      verificationLines.push(`- **Mutation:** ${audit.mutation}`);
+    }
   }
   sections.push(`## Verification\n${verificationLines.join("\n")}`);
 

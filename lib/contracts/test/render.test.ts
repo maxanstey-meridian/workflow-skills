@@ -851,4 +851,23 @@ describe("renderCycleAudit", () => {
 
     assert.equal(renderCycleAudit(audit), expected);
   });
+
+  it("renders multi-line mutation reports as a subsection under Verification", () => {
+    const audit = CycleAuditReportSchema.parse({
+      tldr: "Committed P1 with archived mutation report.",
+      pieces: [{ id: "P1", status: "done" }],
+      commits: [{ sha: "abc1234", subject: "feat(contracts): build P1", bullets: [] }],
+      gate: "green",
+      mutation:
+        "Report: /tmp/run/mutation/mutation-report.html\n- `Foo.cs`: 10 killed, 0 survived, 0 no-coverage",
+      builtPieces: ["P1"],
+      specStatus: { status: "built" },
+    });
+
+    const rendered = renderCycleAudit(audit);
+    assert.match(
+      rendered,
+      /- \*\*Not checked:\*\* none\n\n### Mutation\nReport: \/tmp\/run\/mutation\/mutation-report\.html\n- `Foo\.cs`: 10 killed, 0 survived, 0 no-coverage\n\n---/,
+    );
+  });
 });
