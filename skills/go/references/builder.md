@@ -132,7 +132,7 @@ Good: Adding a test for the new error branch that fails if that branch is remove
 
 **When:** Verifying a built piece before reporting; run each format or lint command as it is, record any file it rewrote outside `owns` under `changed`, and record a check under `notRun` when neither the repo's instructions nor its `Taskfile.yml` has a command for it.
 
-Bad: Running `task gate` or Stryker mutation from a builder, or skipping `node lib/build-roles/src/cli.ts` after editing a role part.
+Bad: Running `task gate` or the repo's mutation command from a builder, or skipping `node lib/build-roles/src/cli.ts` after editing a role part.
 Good: Running the piece's Proof, targeted tests, the build/generation command, and format/lint if defined (recording `check: lint` under `notRun` when neither instructions nor `Taskfile.yml` defines one).
 
 ## Leave work uncommitted and report facts only

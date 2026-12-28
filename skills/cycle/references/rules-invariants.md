@@ -121,10 +121,19 @@ Good: Writing out the two-request sequence, seeing last-writer-wins is harmless,
 
 **Default:** For a demonstrated race, use the smallest mechanism that holds the invariant, in order: last-writer-wins (if harmless), DB constraint, single atomic conditional write (`INSERT ... ON CONFLICT` / `UPDATE ... WHERE ... RETURNING`), version/concurrency token, short transaction at appropriate isolation, row lock, and only last an established advisory/distributed lock library when no row, constraint, or atomic statement can represent the coordination.
 
-**When:** Persisted relational state with a concrete breaking interleaving.
+**When:** Persisted relational state with a concrete breaking interleaving. See `invariants/reserve-serializable-for-short-narrow-transactions.md` before choosing `Serializable` on wide or multi-table write paths.
 
 Bad: An advisory lock around "claim the next job".
 Good: `UPDATE jobs SET owner = @me WHERE id = @id AND owner IS NULL RETURNING id`.
+<!-- rule: invariants/reserve-serializable-for-short-narrow-transactions.md -->
+## Reserve Serializable for short, narrow transactions
+
+**Default:** Reserve `Serializable` for short, narrow transactions with no clean lock key (retrying `40001` with jittered backoff); for wide or high-concurrency multi-table write paths with a natural parent row or real domain identity, use `ReadCommitted` with explicit `SELECT ... FOR UPDATE` or `pg_advisory_xact_lock` instead.
+
+**When:** Choosing transaction isolation for a demonstrated race in PostgreSQL alongside `invariants/fix-a-shown-race-with-the-smallest-mechanism.md`. PostgreSQL's `Serializable` (SSI) tracks reads at coarse page or table predicate granularity, so wide multi-table write transactions (especially scans or `DELETE`s on small tables or hot tail pages) trigger false-positive `40001` rw-antidependency storms even across unrelated entities and tenants.
+
+Bad: Wrapping a 20-query multi-table submission write in `IsolationLevel.Serializable`, causing unrelated tenants to collide on `40001` predicate conflicts and exhaust retries.
+Good: Running the multi-table write under `ReadCommitted` after locking the parent row (`SELECT ... FOR UPDATE`) or domain identity (`pg_advisory_xact_lock` on `(orgId, visitorIP)`), and reserving `Serializable` with jittered `40001` retries for a short, narrow cross-row invariant with no clean lock key.
 <!-- rule: invariants/prove-custom-concurrency-machinery-before-adding-it.md -->
 ## Prove custom concurrency machinery before adding it
 

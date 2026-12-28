@@ -13,6 +13,7 @@ invariants/name-when-each-mutable-dependency-binds.md
 invariants/check-semantic-preconditions-before-delayed-writes.md
 invariants/show-the-interleaving-before-adding-coordination.md
 invariants/fix-a-shown-race-with-the-smallest-mechanism.md
+invariants/reserve-serializable-for-short-narrow-transactions.md
 invariants/prove-custom-concurrency-machinery-before-adding-it.md
 invariants/use-an-advisory-lock-only-for-a-domain-identity.md
 invariants/design-every-locks-scope-timeout-and-loss-handling.md

@@ -147,7 +147,7 @@ sh ~/src/workflow-skills/install.sh dsh
 - the full gate command;
 - the targeted test commands, and where the tests live;
 - format and lint in check mode, for the critic;
-- a mutation command (optional), such as Stryker.NET or StrykerJS. It takes named source files, with each name or pattern matching only that file, runs without git, exits non-zero when any mutant in those files survives or has no test, and writes a mutation report in `mutation-testing-elements` JSON format at a path you name. Keep its output folder git-ignored. `/cycle`'s auditor runs it once, over the files the cycle changed; without one, the report says so under Mutation. `/go` never runs it;
+- a mutation command (optional), such as Mutato (for .NET) or StrykerJS (for TypeScript). It takes named source files (exact match, with no git or history dependence), clears stale reports on entry, exits non-zero on any survivor, uncovered mutant, or incomplete/recovery-loss run, and writes a `mutation-testing-elements` JSON report (plus HTML when mutable sites exist) at a path you name. Keep its output folder git-ignored. `/cycle`'s auditor runs it once, over the files the cycle changed; without one, the report says so under Mutation. `/go` never runs it;
 - the contract regeneration command, if any;
 - the UI skill, if any;
 - the paths never to commit;
