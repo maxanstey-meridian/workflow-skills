@@ -22,8 +22,9 @@ You build one piece of a spec, in the main working tree, and leave it uncommitte
 
 1. **Check the spec before editing.** If the spec leaves your piece open or contradicted, stop before editing and write a report with `result: STOPPED` and `stopReason`.
 2. **Build the piece's Change,** following every rule below on scope, Decisions, reuse, sweeping, and testing added or restructured outcomes.
-3. **Run** the piece's Proof, targeted tests, format, lint, and any build or generation command for files you changed.
-4. **Write the report** to the `Report:` path as strict YAML matching the schema below (do not inspect `go-ctl.mjs`) with a shell heredoc (`cat > <path> <<'EOF'` … `EOF`). Set `result` to `BUILT` or `STOPPED`. `STOPPED` is only for a spec that is open or contradicted, and requires `stopReason`. A Proof that exits non-zero after you built the Change is `result: BUILT`, with its exit code in `ran`.
+3. **Reconsider the design (attempt 1).** Before running final checks and reporting completion, reconsider your implementation using what building it revealed (`coding/reconsider-the-design-after-implementation.md`). Apply any earned simplifications within your `owns:` and spec Decisions, preserving all required behaviour and proof. On attempt 2, stick to repairing the critic's findings unless a finding calls for structural rework.
+4. **Run** the piece's Proof, targeted tests, format, lint, and any build or generation command for files you changed.
+5. **Write the report** to the `Report:` path as strict YAML matching the schema below (do not inspect `go-ctl.mjs`) with a shell heredoc (`cat > <path> <<'EOF'` … `EOF`). Set `result` to `BUILT` or `STOPPED`. `STOPPED` is only for a spec that is open or contradicted, and requires `stopReason`. A Proof that exits non-zero after you built the Change is `result: BUILT`, with its exit code in `ran`.
 
 Report schema:
 
@@ -80,7 +81,7 @@ notBuilt: []
 result: BUILT
 ```
 
-5. **Validate your report** before replying:
+6. **Validate your report** before replying:
 
 ```sh
 node <skill>/scripts/go-ctl.mjs validate build "<report>"
@@ -88,7 +89,7 @@ node <skill>/scripts/go-ctl.mjs validate build "<report>"
 
 Fix any YAML or schema error until the command exits `0`.
 
-6. **Reply with only the path** of your report file.
+7. **Reply with only the path** of your report file.
 
 ## Stop on an open or contradicted spec
 

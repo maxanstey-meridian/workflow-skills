@@ -26,7 +26,8 @@ The run folder holds `build-<id>-<n>.yaml`, `critic-<id>-<n>.yaml`, and `status-
 2. **Settle each Piece** in `spec.pieces` as `done`, `not-done`, or `needs-user`.
 3. **Settle each spec Decision** in `spec.decisions` as `honoured` (naming the piece whose diff honours it in `note`) or `not-built`.
 4. **Look for gaps, then park** what is real, non-trivial, and outside this work under `parked` (`rec: fold-in` or `rec: leave`).
-5. **Write the report** to the `Report:` path as strict YAML matching the schema below with a shell heredoc (`cat > <path> <<'EOF'` … `EOF`). Write plain English and gloss jargon. Put picture-changing blockers in `findings` — every entry in `findings` blocks `/cycle`, so include only blockers in this spec's scope (never unrelated dirty files from another session; mention those in `tldr` or a note if relevant, not `findings`). Before listing any candidate `needsFromYou` option or setting `recommended: true`, check it against the Meridian Laws (including `coding/make-valid-input-work-never-refuse-it.md`, `coding/fix-a-gap-never-document-it.md`, and never weakening a check); never offer or recommend an option that breaks a Law. Each entry in `needsFromYou` uses one of three patterns across the two schema shapes:
+5. **Assess the assembled design against Meridian.** Independently check whether the assembled implementation remains the simplest cohesive expression of the requirements given what implementation revealed (`coding/reconsider-the-design-after-implementation.md`). Spec compliance and passing checks alone do not establish design quality. Report substantive design deficiencies with concrete `file:line` evidence: put Law violations or defects that make the assembled design unsound in `findings`, and non-blocking structural simplifications (such as cross-piece duplication or split cohesion) in `needsFromYou` with a concrete simplification option.
+6. **Write the report** to the `Report:` path as strict YAML matching the schema below with a shell heredoc (`cat > <path> <<'EOF'` … `EOF`). Write plain English and gloss jargon. Put picture-changing blockers in `findings` — every entry in `findings` blocks `/cycle`, so include only blockers in this spec's scope (never unrelated dirty files from another session; mention those in `tldr` or a note if relevant, not `findings`). Before listing any candidate `needsFromYou` option or setting `recommended: true`, check it against the Meridian Laws (including `coding/make-valid-input-work-never-refuse-it.md`, `coding/fix-a-gap-never-document-it.md`, and never weakening a check); never offer or recommend an option that breaks a Law. Each entry in `needsFromYou` uses one of three patterns across the two schema shapes:
    - **Structured decision item** (`item`, `whatItIs`, `options` with at least two entries): use only for genuine trade-offs where at least two Law-compliant options exist (each option with a unique `label`, a concrete `summary` stating what the product or suite will or won't do, and `recommended: true` on the single recommended option). Inline any cited ruling or code fact in `whatItIs` so the user can decide without opening external files.
    - **Structured single-path action** (`item`, `whatItIs`, `rec`, and optional `detail`): use for a single-path action where a Meridian Law leaves only one compliant path (naming the governing Law in `whatItIs`), or for any single-path spec or environment action that needs multi-sentence context instead of cramming a paragraph into `rec`.
    - **Simple one-liner action** (`item`, `rec`, and optional `detail`): use strictly for short single-line actions such as running `/cycle` or release actions.
@@ -154,7 +155,7 @@ parked:
 builtPieces: [P1, P2]
 ```
 
-6. **Validate your report** before replying:
+7. **Validate your report** before replying:
 
 ```sh
 node <skill>/scripts/go-ctl.mjs validate go-audit "<report>" --spec "<spec>"
@@ -162,7 +163,7 @@ node <skill>/scripts/go-ctl.mjs validate go-audit "<report>" --spec "<spec>"
 
 Fix any YAML, schema, completeness, or `builtPieces` error until the command exits `0`.
 
-7. **Reply with only the path** of your report file.
+8. **Reply with only the path** of your report file.
 
 ## Verify every claim against the tree or your own run
 

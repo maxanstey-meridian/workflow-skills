@@ -221,6 +221,15 @@ Good: One shared batch-store engine parameterised by each store's query and code
 
 Bad: Duplicating a query or service pipeline for a new variant (such as "with relations" or "admin") beside the original one, copying a create form into a separate edit form, or adding a cycle-safe walker beside a flat-chain walker and leaving both in place.
 Good: Widening the existing query/service pipeline so the original case is the simpler input, widening the form to handle both create and edit, or replacing the flat-chain walker with the cycle-safe one.
+<!-- rule: coding/reconsider-the-design-after-implementation.md -->
+## Reconsider the design after implementation
+
+**Default:** Before declaring an implementation complete, reconsider its design using what building it has revealed — identifying concepts left implicit, responsibilities spread across multiple places, decisions made more than once, and complexity a better representation would eliminate — and apply earned simplifications while preserving required behaviour.
+
+**When:** Completing or reviewing an implementation on any stack, including work built from a detailed spec.
+
+Bad: Retaining the first working design because it satisfies the spec and passes its checks, despite discovering that several parts of the implementation must change together to express one rule.
+Good: Revisiting the implementation as a whole, bringing related behaviour and data together under their natural owner, removing unnecessary machinery, and retaining straightforward procedural code where further abstraction earns nothing.
 <!-- rule: coding/never-depend-on-gitignored-working-files.md -->
 ## Never depend on gitignored working files
 
